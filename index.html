@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>自分専用 日記DB v4.2</title>
+<title>自分専用 日記DB v4.3</title>
 <style>
   :root {
     --primary: #1e3a8a;
@@ -370,7 +370,7 @@
 
 <header>
   <div class="header-top">
-    <div class="app-title">📘 自分専用 日記DB <span class="badge-ver">v4.2</span></div>
+    <div class="app-title">📘 自分専用 日記DB <span class="badge-ver">v4.3</span></div>
     <div class="save-status" id="saveStatus">● 自動保存待機中</div>
   </div>
   <div class="nav-tabs">
@@ -601,12 +601,12 @@
   <div id="view-schema" class="view-section">
     <div class="card">
       <div class="card-header">
-        <span class="card-title">🗄️ リレーショナルDB構造定義 (v4.2)</span>
+        <span class="card-title">🗄️ リレーショナルDB構造定義 (v4.3)</span>
       </div>
-      <p style="font-size:13px; color:#475569;">FileMakerのポータル設計思想に基づき、日次親レコードに対して買い物カテゴリー階層およびトレード明細が紐づく構造です。</p>
+      <p style="font-size:13px; color:#475569;">起動時にブラウザ内の旧保存領域（LocalStorage）を自動検索し、既存レコードを現行テーブルへ自動統合するマイグレーション機能を搭載しています。</p>
       <table class="schema-table">
-        <tr><th>テーブル階層</th><th>主なフィールド</th><th>v4.2 拡張点</th></tr>
-        <tr><td><strong>親: Daily_Records</strong><br>(PK: date)</td><td>起床/就寝, 睡眠質, 気分, 体重, 便通回数, 朝/昼/<strong>間食</strong>/夕, 歩数, 腕立て/腹筋, コーヒー, 習慣, タスク, 日記</td><td>「間食」フィールド追加、回数系への「－/＋」ステッパー実装</td></tr>
+        <tr><th>テーブル階層</th><th>主なフィールド</th><th>v4.3 拡張点</th></tr>
+        <tr><td><strong>親: Daily_Records</strong><br>(PK: date)</td><td>起床/就寝, 睡眠質, 気分, 体重, 便通回数, 朝/昼/<strong>間食</strong>/夕, 歩数, 腕立て/腹筋, コーヒー, 習慣, タスク, 日記</td><td>起動時の旧ストレージ自動検出・データ統合処理を追加</td></tr>
         <tr><td><strong>子: Shopping_Categories</strong><br>(FK: date)</td><td>カテゴリー名 (食料品, 日用品, 書籍, 投資・機材, その他)</td><td>親レコードに複数カテゴリーをぶら下げ可能</td></tr>
         <tr><td><strong>孫: Shopping_Items</strong><br>(FK: category_id)</td><td>商品名, 金額 (円)</td><td>各カテゴリー内に複数商品の明細行を追加可能</td></tr>
         <tr><td><strong>子: Trade_Logs</strong><br>(FK: date)</td><td>銘柄 (225ミニ/マイクロ/USDJPY), 売買/枚数, 損益 (円)</td><td>日次損益の自動集計</td></tr>
@@ -619,7 +619,7 @@
 const STORAGE_KEY = 'toshio_lifelog_db_v4';
 let db = {};
 
-// 初期化
+// 初期化 & 旧バージョンデータの自動検索・吸い上げ
 function init() {
   populateTimeSelects();
   const saved = localStorage.getItem(STORAGE_KEY);
@@ -630,7 +630,40 @@ function init() {
       db = {};
     }
   }
+
+  // LocalStorage内の全キーを走査し、日付キー(YYYY-MM-DD)を持つ別保存箱があれば自動統合
+  let migratedCount = 0;
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key || key === STORAGE_KEY) continue;
+    try {
+      const rawVal = localStorage.getItem(key);
+      if (!rawVal || !rawVal.startsWith('{')) continue;
+      const parsed = JSON.parse(rawVal);
+      if (parsed && typeof parsed === 'object') {
+        const dateKeys = Object.keys(parsed).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k));
+        if (dateKeys.length > 0) {
+          dateKeys.forEach(dk => {
+            if (!db[dk]) {
+              db[dk] = parsed[dk];
+              migratedCount++;
+            }
+          });
+        }
+      }
+    } catch (e) {
+      // JSON以外のシステムキーはスキップ
+    }
+  }
+
+  if (migratedCount > 0) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  }
+
   setToday();
+  if (migratedCount > 0) {
+    document.getElementById('saveStatus').textContent = `● 旧データ ${migratedCount}件を自動復元しました`;
+  }
 }
 
 function populateTimeSelects() {
@@ -1106,7 +1139,7 @@ function parseAndFill() {
     highlightField('coffeeCount');
   }
 
-  // 食事・間食（正規表現リテラルで安全に記述）
+  // 食事・間食
   const bMatch = text.match(/朝(?:食)?は([^。、\n]+)/);
   if (bMatch) { document.getElementById('mealBreakfast').value = bMatch[1].trim(); highlightField('mealBreakfast'); }
   const lMatch = text.match(/昼(?:食)?は([^。、\n]+)/);

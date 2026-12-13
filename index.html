@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1e3a8a">
-<title>自分専用 日記・ライフログ (v4.4)</title>
+<title>自分専用 日記・ライフログ (v4.5)</title>
 <style>
   :root {
     --primary: #1e3a8a;
@@ -181,8 +181,8 @@
 
 <header>
   <div class="header-top">
-    <div class="header-title">📓 自分専用 日記DB <span class="badge-v4">v4.4</span></div>
-    <div class="save-status" id="saveStatus">● 自動保存済</div>
+    <div class="header-title">📓 自分専用 日記DB <span class="badge-v4">v4.5</span></div>
+    <div class="save-status" id="saveStatus">● 読み込み中...</div>
   </div>
   <div class="nav-tabs">
     <button type="button" class="nav-tab active" onclick="switchView('form')">フォームビュー</button>
@@ -582,7 +582,7 @@
   <!-- ================= SCHEMA VIEW ================= -->
   <div id="view-schema" class="view-section">
     <div class="card">
-      <div class="card-title"><span>FileMaker準拠 テーブル・リレーションシップ定義 (v4.4)</span></div>
+      <div class="card-title"><span>FileMaker準拠 テーブル・リレーションシップ定義 (v4.5)</span></div>
       <p style="font-size:13px; color:#475569;">
         <strong>リレーションシップ:</strong> 親テーブル「日次レコード」の主キー（<code>日付</code>）に対して、子テーブル「買い物カテゴリー」および孫テーブル「買い物明細」が階層結合する構造です。起動時に旧バージョンの保存領域からも自動統合します。
       </p>
@@ -635,7 +635,6 @@ function init() {
     try { db = JSON.parse(saved); } catch(e) { db = {}; }
   }
 
-  // 旧保存キーおよびLocalStorage内の別保存箱から日付レコードを自動統合
   let migratedCount = 0;
   const checkedKeys = new Set([STORAGE_KEY]);
 
@@ -727,12 +726,10 @@ function createEmptyRecord(dateStr) {
   };
 }
 
-// 旧フォーマット（v4.0フラット買い物配列やv4.3形式）をv4.4構造へ正規化
 function normalizeLegacyRecord(rec) {
   const base = createEmptyRecord(rec.date || getTodayStr());
   const merged = Object.assign({}, base, rec);
 
-  // v4.3の食事フィールド名からの補完
   if (!merged.bfContent && rec.mealBreakfast) merged.bfContent = rec.mealBreakfast;
   if (!merged.lnContent && rec.mealLunch) merged.lnContent = rec.mealLunch;
   if (!merged.snContent && rec.mealSnack) merged.snContent = rec.mealSnack;
@@ -740,7 +737,6 @@ function normalizeLegacyRecord(rec) {
   if (!merged.taskContent && rec.dailyTasks) merged.taskContent = rec.dailyTasks;
   if (!merged.generalMemo && rec.diaryNote) merged.generalMemo = rec.diaryNote;
 
-  // 旧フラット shopping 配列があれば階層構造へ変換
   if ((!Array.isArray(merged.shoppingCategories) || merged.shoppingCategories.length === 0) && Array.isArray(rec.shopping) && rec.shopping.length > 0) {
     const map = {};
     rec.shopping.forEach(row => {
@@ -957,8 +953,7 @@ function applyCalPaste() {
   const txt = document.getElementById('calPasteBuffer').value.trim();
   if (!txt) return;
   const cur = document.getElementById('taskContent').value.trim();
-  document.getElementById('taskContent').value = cur ? (cur + '
-' + txt) : txt;
+  document.getElementById('taskContent').value = cur ? (cur + '\n' + txt) : txt;
   document.getElementById('calPasteBuffer').value = '';
   document.getElementById('calPasteArea').classList.remove('show');
   saveCurrentRecord();
@@ -978,15 +973,13 @@ function importICSFile(e) {
   const targetCompact = dateStr.replace(/-/g, '');
   const reader = new FileReader();
   reader.onload = (ev) => {
-    const raw = ev.target.result.replace(/?
-[ 	]/g, '');
+    const raw = ev.target.result.replace(/\r?\n[ \t]/g, '');
     const events = raw.split('BEGIN:VEVENT');
     const matched = [];
     for (let i = 1; i < events.length; i++) {
       const block = events[i];
       const dtM = block.match(/DTSTART[^:]*:(\d{8})(?:T(\d{4}))?/);
-      const sumM = block.match(/SUMMARY[^:]*:([^
-]+)/);
+      const sumM = block.match(/SUMMARY[^:]*:([^\r\n]+)/);
       if (dtM && dtM[1] === targetCompact && sumM) {
         let timePrefix = '';
         if (dtM[2]) {
@@ -999,10 +992,8 @@ function importICSFile(e) {
       alert(`${dateStr} に該当する予定が .ics ファイル内に見つかりませんでした。`);
     } else {
       const cur = document.getElementById('taskContent').value.trim();
-      const added = matched.join('
-');
-      document.getElementById('taskContent').value = cur ? (cur + '
-' + added) : added;
+      const added = matched.join('\n');
+      document.getElementById('taskContent').value = cur ? (cur + '\n' + added) : added;
       saveCurrentRecord();
       alert(`${matched.length}件の予定をタスク欄へ取り込みました。`);
     }
@@ -1224,14 +1215,12 @@ function parseAndFill() {
   const text = normalizeText(raw);
   clearAutoHighlights();
 
-  // 起床・就寝
   const wake = parseTimeExpr(text, /(\d{1,2})時(半|30分)?(?:に)?(?:起き|起床)/);
   if (wake) { document.getElementById('wakeTime').value = wake; markAuto('fg-wakeTime'); }
 
   const sleep = parseTimeExpr(text, /(?:昨夜は?|夜は?)?(\d{1,2})時(半|30分)?(?:に)?(?:寝|就寝)/);
   if (sleep) { document.getElementById('sleepTime').value = sleep; markAuto('fg-sleepTime'); }
 
-  // 睡眠・気分・体調
   if (/睡眠.{0,4}(良|いい|ぐっすり)/.test(text)) { setBtnVal('sleepQuality','良い'); markAuto('fg-sleepQuality'); }
   else if (/睡眠.{0,4}(普通|まあまあ)/.test(text)) { setBtnVal('sleepQuality','普通'); markAuto('fg-sleepQuality'); }
   else if (/睡眠.{0,4}(浅|あまり)/.test(text)) { setBtnVal('sleepQuality','浅い'); markAuto('fg-sleepQuality'); }
@@ -1246,14 +1235,12 @@ function parseAndFill() {
   else if (/体調.{0,3}普通/.test(text)) { setBtnVal('morningCondition','普通'); markAuto('fg-morningCondition'); }
   else if (/体調.{0,3}(悪|不調)/.test(text)) { setBtnVal('morningCondition','不調'); markAuto('fg-morningCondition'); }
 
-  // お通じ
   const bowelM = text.match(/(?:お通じ|便通).{0,6}?(\d+)回/);
   if (bowelM) { document.getElementById('bowelCount').value = bowelM[1]; markAuto('fg-bowelCount'); }
   for (const st of ['快便','普通','硬め','軟便']) {
     if (text.includes(st)) { document.getElementById('bowelState').value = st; markAuto('fg-bowelState'); break; }
   }
 
-  // いつものルーティン一括
   if (/いつものルーティン|ルーティンやった|ルーティン完了/.test(text)) {
     setBtnVal('radioTaiso','実施','green'); markAuto('fg-radioTaiso');
     document.getElementById('pushups').value = 30; markAuto('fg-pushups');
@@ -1261,7 +1248,6 @@ function parseAndFill() {
     setBtnVal('englishApp','実施','green'); markAuto('fg-englishApp');
   }
 
-  // 個別運動・習慣
   if (/ラジオ体操/.test(text)) { setBtnVal('radioTaiso','実施','green'); markAuto('fg-radioTaiso'); }
   if (/レカン/.test(text)) { setBtnVal('cafeRecan','行った','green'); markAuto('fg-cafeRecan'); }
   if (/英語アプリ|ネイティブキャンプ|スピーク/.test(text)) { setBtnVal('englishApp','実施','green'); markAuto('fg-englishApp'); }
@@ -1284,13 +1270,11 @@ function parseAndFill() {
     }
   }
 
-  // 食事（朝・昼・間食・夕）
   extractMeal(text, '朝食|朝ごはん|朝は', 'bf');
   extractMeal(text, '昼食|昼ごはん|昼は', 'ln');
   extractMeal(text, '間食|おやつ', 'sn');
   extractMeal(text, '夕食|夜ごはん|晩ごはん|夜は', 'dn');
 
-  // トレード（回数・売買・勝敗・損益・時間帯）
   const trCountM = text.match(/トレード.{0,12}?(\d+)回/);
   if (trCountM) { document.getElementById('tradeCount').value = trCountM[1]; markAuto('fg-tradeCount'); }
   if (/トレード/.test(text)) {
@@ -1323,7 +1307,6 @@ function parseAndFill() {
     }
   }
 
-  // 買い物自動追加（階層カテゴリー対応）
   const shopM = text.match(/(アマゾン|Amazon|メルカリ|スーパー|ドラッグストア|コンビニ)で([^。、\d]*?)(\d+)円/i);
   if (shopM) {
     const rawStore = shopM[1];
@@ -1342,7 +1325,6 @@ function parseAndFill() {
     });
   }
 
-  // 雑記へ全文セット（空欄時のみ）
   const gen = document.getElementById('generalMemo');
   if (!gen.value.trim()) {
     gen.value = raw;
@@ -1354,7 +1336,7 @@ function parseAndFill() {
 }
 
 function extractMeal(text, prefixRegex, code) {
-  const re = new RegExp(`(?:${prefixRegex})[はに]?(?:(\d{1,2})時(半)?[にで]?)?(?:(自炊|外食)[で]?)?([^。]+)`);
+  const re = new RegExp(`(?:${prefixRegex})[はに]?(?:(\\d{1,2})時(半)?[にで]?)?(?:(自炊|外食)[で]?)?([^。]+)`);
   const m = text.match(re);
   if (!m) return;
   if (m[1]) {
@@ -1547,9 +1529,8 @@ function importJSON(e) {
 }
 
 function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, m => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[m]));
+  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(str).replace(/[&<>"']/g, function(m) { return map[m]; });
 }
 
 init();

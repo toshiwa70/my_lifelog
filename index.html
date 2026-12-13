@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>自分専用 日記DB v4.1</title>
+<title>自分専用 日記DB v4.2</title>
 <style>
   :root {
     --primary: #1e3a8a;
@@ -370,13 +370,13 @@
 
 <header>
   <div class="header-top">
-    <div class="app-title">📘 自分専用 日記DB <span class="badge-ver">v4.1</span></div>
+    <div class="app-title">📘 自分専用 日記DB <span class="badge-ver">v4.2</span></div>
     <div class="save-status" id="saveStatus">● 自動保存待機中</div>
   </div>
   <div class="nav-tabs">
-    <button class="nav-tab active" onclick="switchView('form')">フォームビュー</button>
-    <button class="nav-tab" onclick="switchView('list')">リストビュー</button>
-    <button class="nav-tab" onclick="switchView('schema')">DB設計・定義</button>
+    <button class="nav-tab active" onclick="switchView('form', this)">フォームビュー</button>
+    <button class="nav-tab" onclick="switchView('list', this)">リストビュー</button>
+    <button class="nav-tab" onclick="switchView('schema', this)">DB設計・定義</button>
   </div>
 </header>
 
@@ -601,11 +601,11 @@
   <div id="view-schema" class="view-section">
     <div class="card">
       <div class="card-header">
-        <span class="card-title">🗄️ リレーショナルDB構造定義 (v4.1)</span>
+        <span class="card-title">🗄️ リレーショナルDB構造定義 (v4.2)</span>
       </div>
       <p style="font-size:13px; color:#475569;">FileMakerのポータル設計思想に基づき、日次親レコードに対して買い物カテゴリー階層およびトレード明細が紐づく構造です。</p>
       <table class="schema-table">
-        <tr><th>テーブル階層</th><th>主なフィールド</th><th>v4.1 拡張点</th></tr>
+        <tr><th>テーブル階層</th><th>主なフィールド</th><th>v4.2 拡張点</th></tr>
         <tr><td><strong>親: Daily_Records</strong><br>(PK: date)</td><td>起床/就寝, 睡眠質, 気分, 体重, 便通回数, 朝/昼/<strong>間食</strong>/夕, 歩数, 腕立て/腹筋, コーヒー, 習慣, タスク, 日記</td><td>「間食」フィールド追加、回数系への「－/＋」ステッパー実装</td></tr>
         <tr><td><strong>子: Shopping_Categories</strong><br>(FK: date)</td><td>カテゴリー名 (食料品, 日用品, 書籍, 投資・機材, その他)</td><td>親レコードに複数カテゴリーをぶら下げ可能</td></tr>
         <tr><td><strong>孫: Shopping_Items</strong><br>(FK: category_id)</td><td>商品名, 金額 (円)</td><td>各カテゴリー内に複数商品の明細行を追加可能</td></tr>
@@ -1106,18 +1106,14 @@ function parseAndFill() {
     highlightField('coffeeCount');
   }
 
-  // 食事・間食
-  const bMatch = text.match(/朝(?:食)?は([^。、
-]+)/);
+  // 食事・間食（正規表現リテラルで安全に記述）
+  const bMatch = text.match(/朝(?:食)?は([^。、\n]+)/);
   if (bMatch) { document.getElementById('mealBreakfast').value = bMatch[1].trim(); highlightField('mealBreakfast'); }
-  const lMatch = text.match(/昼(?:食)?は([^。、
-]+)/);
+  const lMatch = text.match(/昼(?:食)?は([^。、\n]+)/);
   if (lMatch) { document.getElementById('mealLunch').value = lMatch[1].trim(); highlightField('mealLunch'); }
-  const sMatch = text.match(/(?:間食|おやつ)(?:は|に)([^。、
-]+)/);
+  const sMatch = text.match(/(?:間食|おやつ)(?:は|に)([^。、\n]+)/);
   if (sMatch) { document.getElementById('mealSnack').value = sMatch[1].trim(); highlightField('mealSnack'); }
-  const dMatch = text.match(/夜(?:食)?は([^。、
-]+)/);
+  const dMatch = text.match(/夜(?:食)?は([^。、\n]+)/);
   if (dMatch) { document.getElementById('mealDinner').value = dMatch[1].trim(); highlightField('mealDinner'); }
 
   // 睡眠・気分
@@ -1126,8 +1122,7 @@ function parseAndFill() {
 
   // 残りを日記欄へ追記
   const curDiary = document.getElementById('diaryNote').value;
-  document.getElementById('diaryNote').value = curDiary ? `${curDiary}
-${text}` : text;
+  document.getElementById('diaryNote').value = curDiary ? curDiary + '\n' + text : text;
   highlightField('diaryNote');
 
   db[dateStr] = rec;
@@ -1135,10 +1130,10 @@ ${text}` : text;
 }
 
 // ビュー切替・リスト表示
-function switchView(viewName) {
+function switchView(viewName, btnEl) {
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
-  event.target.classList.add('active');
+  if (btnEl) btnEl.classList.add('active');
   document.getElementById(`view-${viewName}`).classList.add('active');
   if (viewName === 'list') renderList();
 }

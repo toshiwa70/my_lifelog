@@ -6,10 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1e3a8a">
-<title>自分専用 ライフマネジメント DB (v5.2)</title>
+<title>自分専用 ライフマネジメント DB (v5.3)</title>
 <style>
   :root {
     --primary: #1e3a8a;
+    --primary-dark: #172554;
     --primary-light: #eff6ff;
     --accent: #0284c7;
     --bg: #f1f5f9;
@@ -24,1074 +25,887 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
-    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-    background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5; padding-bottom: 40px;
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.5;
+    padding-bottom: 90px;
   }
   header {
-    background: var(--primary); color: #fff; padding: 12px 14px; position: sticky; top: 0; z-index: 100;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    background: var(--primary);
+    color: #fff;
+    padding: 10px 14px 0 14px;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
   }
-  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  .header-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-  .badge-v5 { background: #38bdf8; color: #0f172a; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 800; }
-  .save-status { font-size: 11px; color: #bbf7d0; font-weight: 600; }
-  .nav-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-  .nav-tab {
-    padding: 8px 2px; border: none; border-radius: 6px; background: rgba(255,255,255,0.15);
-    color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; text-align: center;
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
   }
-  .nav-tab.active { background: #fff; color: var(--primary); }
+  header h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge-ver {
+    background: #06b6d4;
+    color: #fff;
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 800;
+  }
+  /* 上段：大きめメイン画面切り替えボタン */
+  .main-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    padding-bottom: 10px;
+  }
+  .main-nav button {
+    background: rgba(255,255,255,0.14);
+    color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 8px;
+    padding: 11px 4px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    transition: all 0.15s;
+  }
+  .main-nav button .nav-icon { font-size: 17px; line-height: 1.1; }
+  .main-nav button.active {
+    background: #ffffff;
+    color: var(--primary);
+    border-color: #ffffff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+  }
 
-  .container { max-width: 740px; margin: 0 auto; padding: 12px; }
+  /* 下段：ブラウザ風カテゴリータブバー（フォーム画面時のみ表示） */
+  .browser-tabs-wrap {
+    background: #dbeafe;
+    padding: 8px 6px 0 6px;
+    border-bottom: 2px solid var(--primary);
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .browser-tabs-wrap::-webkit-scrollbar { display: none; }
+  .browser-tabs {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 3px;
+    min-width: 100%;
+  }
+  .browser-tab {
+    background: #bfdbfe;
+    color: #1e3a8a;
+    border: 1px solid #93c5fd;
+    border-bottom: none;
+    border-radius: 10px 10px 0 0;
+    padding: 10px 13px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .browser-tab.active {
+    background: var(--bg);
+    color: var(--primary);
+    border-color: var(--primary);
+    border-width: 2px 2px 0 2px;
+    padding-bottom: 12px;
+    margin-bottom: -2px;
+    z-index: 2;
+  }
+
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 12px;
+  }
   .view-section { display: none; }
   .view-section.active { display: block; }
 
   .card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-    padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    background: var(--card);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    border: 1px solid #e2e8f0;
   }
   .card-title {
-    font-weight: 700; font-size: 15px; color: var(--primary); border-bottom: 2px solid var(--primary-light);
-    padding-bottom: 6px; margin: 0 0 12px 0; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary);
+    margin: 0 0 10px 0;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--primary-light);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
-  .table-tag { font-size: 11px; background: #e2e8f0; color: #334155; padding: 2px 6px; border-radius: 4px; font-weight: 600; white-space: nowrap; }
 
-  /* Record Navigator */
-  .rec-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #fff; padding: 10px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px; }
-  .rec-nav button { padding: 8px 12px; border: 1px solid var(--border); background: #f8fafc; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 13px; }
-  .rec-nav input[type="date"] { padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 15px; font-weight: 700; color: var(--primary); }
+  /* 基本情報＆音声入力ボックス（常時上部） */
+  .top-bar-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 4px;
+  }
+  input[type="text"], input[type="date"], input[type="time"], input[type="number"], select, textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(2,132,199,0.15);
+  }
+  textarea { resize: vertical; min-height: 76px; }
 
-  /* Voice / Text Bulk Box */
-  .voice-card { background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%); border: 2px solid #93c5fd; }
-  textarea.voice-input {
-    width: 100%; min-height: 84px; padding: 10px; border: 1px solid #93c5fd; border-radius: 8px;
-    font-size: 15px; font-family: inherit; resize: vertical; background: #fff;
+  .voice-box {
+    background: #f8fafc;
+    border: 1.5px solid #93c5fd;
+    border-radius: 10px;
+    padding: 10px;
   }
-  .voice-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-  .btn { padding: 10px 14px; border: none; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-  .btn-primary { background: var(--primary); color: #fff; flex: 1; }
-  .btn-mic { background: #dc2626; color: #fff; }
-  .btn-mic.recording { animation: pulse 1.2s infinite; background: #991b1b; }
-  .btn-sub { background: #e2e8f0; color: #1e293b; font-size: 13px; padding: 8px 12px; }
-  .btn-sub-add { background: #0284c7; color: #fff; font-size: 12px; padding: 6px 10px; border-radius: 6px; border: none; font-weight: 700; cursor: pointer; }
-  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+  .voice-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .btn-mic {
+    background: #dc2626;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-mic.recording {
+    background: #991b1b;
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(220,38,38,0.6); }
+    70% { box-shadow: 0 0 0 10px rgba(220,38,38,0); }
+    100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); }
+  }
+  .btn-parse {
+    background: #0284c7;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 8px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-parse:active, .btn-mic:active { transform: scale(0.98); }
 
-  /* Category Switcher Bar (6 buttons) */
-  .cat-nav {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
-    background: #fff; padding: 8px; border-radius: 10px; border: 1px solid var(--border);
-    margin-bottom: 12px; position: sticky; top: 82px; z-index: 90;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-  }
-  @media (min-width: 540px) {
-    .cat-nav { grid-template-columns: repeat(6, 1fr); }
-  }
-  .cat-btn {
-    padding: 8px 4px; border: 1px solid var(--border); background: #f8fafc;
-    border-radius: 7px; font-size: 12px; font-weight: 700; color: #334155;
-    cursor: pointer; text-align: center; position: relative; line-height: 1.25;
-  }
-  .cat-btn.active {
-    background: var(--primary); color: #fff; border-color: var(--primary);
-  }
-  .cat-badge {
-    display: none; position: absolute; top: -4px; right: -4px;
-    background: #eab308; color: #0f172a; font-size: 10px; font-weight: 800;
-    padding: 1px 5px; border-radius: 999px; border: 1px solid #fff;
-  }
-  .cat-badge.show { display: inline-block; }
   .cat-panel { display: none; }
   .cat-panel.active { display: block; }
 
-  /* Calc Field Box */
-  .calc-box {
-    background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px;
-    padding: 9px 12px; margin-bottom: 12px; display: flex;
-    justify-content: space-between; align-items: center; font-size: 13px; gap: 8px;
-  }
-  .calc-label { font-weight: 700; color: #0369a1; }
-  .calc-val { font-weight: 800; font-size: 15px; color: var(--primary); white-space: nowrap; }
-
-  /* Form Grid & Fields */
-  .field-group { margin-bottom: 12px; padding: 6px; border-radius: 6px; transition: background 0.3s; }
-  .field-group.auto-filled { background: var(--auto-bg); border: 1px solid var(--auto-border); }
-  .field-label { display: block; font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 4px; }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  @media (max-width: 520px) {
-    .grid-3 { grid-template-columns: 1fr; }
+  .field-group { margin-bottom: 12px; }
+
+  /* 明細行（お通じ・トレード・家計簿共通） */
+  .detail-item {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .btn-del-row {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-add-row {
+    width: 100%;
+    background: #eff6ff;
+    color: var(--primary);
+    border: 1.5px dashed #3b82f6;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
   }
 
-  select, input[type="text"], input[type="number"], input[type="time"], input[type="date"], textarea.field-text {
-    width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 15px; background: #fff; font-family: inherit; color: var(--text);
+  /* 食事ワンタップ追記チップ */
+  .meal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
   }
-  input:disabled { background: #e2e8f0; color: #94a3b8; }
-  textarea.field-text { min-height: 68px; resize: vertical; }
-
-  /* Stepper UI */
-  .stepper { display: flex; align-items: center; gap: 6px; }
-  .stepper-btn {
-    width: 38px; height: 38px; border: 1px solid var(--border); background: #e2e8f0; color: var(--primary);
-    font-size: 18px; font-weight: 800; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  .meal-time-input { width: 110px !important; padding: 5px 8px !important; font-size: 13px !important; }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
   }
-  .stepper-btn:active { background: #cbd5e1; }
-  .stepper-btn.plus { background: #dbeafe; border-color: #93c5fd; }
-  .stepper input[type="number"] { text-align: center; font-weight: 700; font-size: 16px; padding: 8px 4px; }
-
-  /* Radio / Toggle Buttons */
-  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
-  .choice-btn {
-    flex: 1; min-width: 58px; padding: 8px 6px; border: 1px solid var(--border); background: #f8fafc;
-    border-radius: 6px; font-size: 13px; font-weight: 600; color: #475569; cursor: pointer; text-align: center;
-  }
-  .choice-btn.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
-  .choice-btn.selected-green { background: var(--success); color: #fff; border-color: var(--success); }
-  .choice-btn.selected-red { background: var(--danger); color: #fff; border-color: var(--danger); }
-
-  /* Steps No-Record Row */
-  .steps-row { display: flex; gap: 8px; align-items: center; }
-  .steps-row input[type="number"] { flex: 1; }
-  .steps-norec-btn {
-    padding: 9px 10px; border: 1px solid var(--border); background: #f8fafc; border-radius: 6px;
-    font-size: 13px; font-weight: 700; color: #475569; cursor: pointer; white-space: nowrap;
-  }
-  .steps-norec-btn.active { background: #475569; color: #fff; border-color: #475569; }
-
-  /* Todo / Schedule List (App -> Google Calendar) */
-  .todo-row {
-    display: grid; grid-template-columns: auto 96px 1fr auto auto; gap: 6px; align-items: center;
-    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; margin-bottom: 8px;
-  }
-  @media (max-width: 520px) {
-    .todo-row { grid-template-columns: auto 1fr auto; }
-    .todo-row input[type="time"] { grid-column: 2 / 3; }
-    .todo-row input[type="text"] { grid-column: 1 / 4; }
-  }
-  .todo-row.done input[type="text"] { text-decoration: line-through; color: #94a3b8; }
-  .todo-chk { width: 20px; height: 20px; cursor: pointer; margin: 0; }
-  .btn-gcal {
-    background: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd; border-radius: 6px;
-    padding: 6px 8px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
-  }
-  .cal-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; margin-top: 8px; }
-  .cal-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-
-  /* Meal Sub-box (v5.2 Expanded Multi-line + Quick Chips) */
-  .meal-box { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 8px; padding: 10px; margin-bottom: 12px; transition: background 0.3s; }
-  .meal-box.auto-filled { background: var(--auto-bg); border: 1px solid var(--auto-border); }
-  .meal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; color: var(--primary); gap: 8px; flex-wrap: wrap; }
-  .meal-header-left { display: flex; align-items: center; gap: 8px; }
-  .meal-header-left input[type="time"] { width: 112px; padding: 6px 8px; font-size: 14px; }
-  textarea.meal-textarea {
-    width: 100%; min-height: 76px; padding: 9px 10px; border: 1px solid var(--border);
-    border-radius: 6px; font-size: 15px; background: #fff; font-family: inherit; resize: vertical; line-height: 1.5;
-  }
-  .chip-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
   .food-chip {
-    padding: 4px 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155;
-    border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    border-radius: 16px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
   }
   .food-chip:active { background: #dbeafe; border-color: #3b82f6; }
 
-  .nutrition-panel { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 11px; margin-top: 8px; }
-  .nutri-score { font-weight: 800; font-size: 15px; color: #166534; }
-  .nutri-sub { font-size: 12px; color: #14532d; margin-top: 4px; line-height: 1.5; }
+  .nutri-box {
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    border-radius: 8px;
+    padding: 10px;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .nutri-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .nutri-badge {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .nutri-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .nutri-ng { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 
-  /* Event Portal Card */
-  .event-card {
-    background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #0284c7;
-    border-radius: 8px; padding: 10px; margin-bottom: 10px;
+  /* 運動・習慣チェックチップ */
+  .habit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
   }
-  .event-header { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .habit-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .habit-item input { width: 18px; height: 18px; margin: 0; }
 
-  /* Trade Session Portal Card (v5.2 with Wins/Losses) */
-  .trade-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-  .tsum-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 9px 6px; text-align: center; }
-  .tsum-val { font-size: 15px; font-weight: 800; color: var(--primary); }
-  .tsum-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+  /* 下部固定保存バー */
+  .bottom-save-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255,255,255,0.96);
+    border-top: 1px solid #cbd5e1;
+    padding: 10px 14px;
+    display: flex;
+    gap: 10px;
+    z-index: 190;
+    box-shadow: 0 -2px 8px rgba(0,0,0,0.08);
+  }
+  .btn-save {
+    flex: 2;
+    background: var(--success);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-cal {
+    flex: 1;
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 13px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
 
-  .session-card {
-    background: #f8fafc; border: 1px solid #94a3b8; border-left: 5px solid var(--primary);
-    border-radius: 8px; padding: 12px; margin-bottom: 12px;
+  /* リスト・集計表示 */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
   }
-  .session-head {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px dashed #cbd5e1;
+  .stat-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 6px;
+    text-align: center;
   }
-  .session-num { font-weight: 800; color: var(--primary); font-size: 14px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .pill { font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 700; background: #dbeafe; color: #1e40af; }
-  .pill.win { background: #dcfce7; color: #166534; }
-  .pill.lose { background: #fee2e2; color: #991b1b; }
-  .pill.record { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
-  .wl-box { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .wl-unit { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #334155; }
-  .wl-unit input { text-align: center; font-weight: 800; padding: 8px 4px; }
-  .btn-add-dashed {
-    width: 100%; padding: 11px; border: 2px dashed var(--accent); background: #eff6ff;
-    color: var(--primary); font-weight: 800; font-size: 14px; border-radius: 8px; cursor: pointer;
+  .stat-label { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .stat-val { font-size: 16px; font-weight: 800; color: var(--primary); margin-top: 2px; }
+  .val-plus { color: #16a34a; }
+  .val-minus { color: #dc2626; }
+
+  .log-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .log-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+  }
+  .log-date { font-weight: 800; font-size: 15px; color: var(--primary); }
+  .log-actions button {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 4px;
+  }
+  .tag {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    margin: 2px 4px 2px 0;
   }
 
-  /* Hierarchical Shopping Portal */
-  .shop-cat-card {
-    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; margin-bottom: 10px;
+  .toast {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 24px;
+    font-size: 13.5px;
+    font-weight: 700;
+    z-index: 999;
+    display: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    white-space: nowrap;
   }
-  .shop-cat-header {
-    display: flex; gap: 6px; align-items: center; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed #cbd5e1; flex-wrap: wrap;
-  }
-  .shop-item-row {
-    display: grid; grid-template-columns: 1.6fr 1fr auto; gap: 6px; align-items: center;
-    margin-bottom: 6px; padding-left: 8px; border-left: 3px solid var(--accent);
-  }
-  .shop-item-row input { padding: 7px 8px; font-size: 14px; }
-  .btn-del { background: #fee2e2; color: #b91c1c; border: none; border-radius: 4px; padding: 5px 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
-
-  /* List View & Filters */
-  .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-  .filter-btn { flex: 1; min-width: 72px; padding: 8px 6px; border: 1px solid var(--primary); background: #fff; color: var(--primary); border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer; }
-  .filter-btn.active { background: var(--primary); color: #fff; }
-  .custom-range { display: none; gap: 8px; align-items: center; background: #eff6ff; padding: 8px; border-radius: 6px; margin-bottom: 10px; flex-wrap: wrap; }
-  .custom-range.show { display: flex; }
-  .stats-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
-  .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; }
-  .stat-val { font-size: 16px; font-weight: 800; color: var(--primary); }
-  .stat-lbl { font-size: 11px; color: var(--muted); }
-  .list-item { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 8px; cursor: pointer; }
-  .list-item:hover { border-color: var(--accent); }
-  .list-date { font-weight: 800; color: var(--primary); font-size: 15px; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
-  .list-meta { font-size: 12px; color: #475569; margin-top: 4px; }
-  .pnl-plus { color: #16a34a; font-weight: 700; }
-  .pnl-minus { color: #dc2626; font-weight: 700; }
-
-  /* Kakeibo (Household Ledger) View */
-  .kb-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-  .kb-cat-bars { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-  .kb-bar-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-  .kb-bar-lbl { width: 115px; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .kb-bar-track { flex: 1; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
-  .kb-bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
-  .kb-bar-val { width: 80px; text-align: right; font-weight: 700; color: #0f172a; }
-  .kb-entry {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; margin-bottom: 8px;
-  }
-  .kb-src-tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
-  .src-direct { background: #dcfce7; color: #166534; }
-  .src-shop { background: #dbeafe; color: #1e40af; }
-  .src-event { background: #fef3c7; color: #92400e; }
-  .src-trade { background: #f3e8ff; color: #6b21a8; }
-
-  /* Changelog View */
-  .cl-item {
-    border: 1px solid var(--border); background: #fff; border-radius: 8px;
-    padding: 12px; margin-bottom: 10px; border-left: 4px solid var(--primary);
-  }
-  .cl-item.user-added { border-left-color: var(--success); }
-  .cl-header {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 6px; gap: 6px; flex-wrap: wrap;
-  }
-  .cl-ver { font-weight: 800; font-size: 15px; color: var(--primary); }
-  .cl-tag {
-    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px;
-    background: #dbeafe; color: #1e40af;
-  }
-  .cl-tag.fix { background: #fee2e2; color: #991b1b; }
-  .cl-tag.feat { background: #dcfce7; color: #166534; }
-  .cl-date { font-size: 12px; color: var(--muted); font-weight: 600; }
-  .cl-body { font-size: 13px; color: #334155; white-space: pre-wrap; line-height: 1.55; }
-
-  /* DB Schema View */
-  table.schema-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 12px; }
-  table.schema-tbl th, table.schema-tbl td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
-  table.schema-tbl th { background: #e2e8f0; }
 </style>
 </head>
 <body>
 
 <header>
   <div class="header-top">
-    <div class="header-title">🧭 自分専用 ライフマネジメント DB <span class="badge-v5">v5.2</span></div>
-    <div class="save-status" id="saveStatus">● 読み込み中...</div>
+    <h1>自分専用 ライフマネジメント DB <span class="badge-ver">v5.3</span></h1>
+    <span id="recordCountBadge" style="font-size:12px; background:rgba(255,255,255,0.2); padding:3px 8px; border-radius:12px;">0件</span>
   </div>
-  <div class="nav-tabs">
-    <button type="button" class="nav-tab active" onclick="switchView('form')">フォーム</button>
-    <button type="button" class="nav-tab" onclick="switchView('list')">リスト</button>
-    <button type="button" class="nav-tab" onclick="switchView('kakeibo')">家計簿</button>
-    <button type="button" class="nav-tab" onclick="switchView('changelog')">更新履歴</button>
-    <button type="button" class="nav-tab" onclick="switchView('schema')">DB定義</button>
-  </div>
+  <!-- 上段：大きめメイン切り替えボタン -->
+  <nav class="main-nav">
+    <button type="button" class="active" data-view="form" onclick="switchMainView('form')">
+      <span class="nav-icon">📝</span><span>フォーム</span>
+    </button>
+    <button type="button" data-view="list" onclick="switchMainView('list')">
+      <span class="nav-icon">📋</span><span>リスト</span>
+    </button>
+    <button type="button" data-view="kakeibo" onclick="switchMainView('kakeibo')">
+      <span class="nav-icon">💰</span><span>家計簿</span>
+    </button>
+    <button type="button" data-view="history" onclick="switchMainView('history')">
+      <span class="nav-icon">🕒</span><span>更新履歴</span>
+    </button>
+    <button type="button" data-view="schema" onclick="switchMainView('schema')">
+      <span class="nav-icon">⚙️</span><span>DB定義</span>
+    </button>
+  </nav>
 </header>
+
+<!-- 下段：ブラウザのタブ形式のカテゴリー切り替えバー（フォーム画面時表示） -->
+<div id="browserTabsWrap" class="browser-tabs-wrap">
+  <div class="browser-tabs">
+    <button type="button" class="browser-tab active" data-cat="sleep" onclick="switchCategory('sleep')">🛏️ 体調・睡眠</button>
+    <button type="button" class="browser-tab" data-cat="bowel" onclick="switchCategory('bowel')">🚽 健康・お通じ</button>
+    <button type="button" class="browser-tab" data-cat="meal" onclick="switchCategory('meal')">🍽️ 食事・栄養</button>
+    <button type="button" class="browser-tab" data-cat="habit" onclick="switchCategory('habit')">🏃 運動・習慣</button>
+    <button type="button" class="browser-tab" data-cat="trade" onclick="switchCategory('trade')">📈 トレード</button>
+    <button type="button" class="browser-tab" data-cat="money" onclick="switchCategory('money')">👛 支出・家計</button>
+    <button type="button" class="browser-tab" data-cat="memo" onclick="switchCategory('memo')">📓 日記・予定</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
 
 <div class="container">
 
-  <!-- ================= FORM VIEW ================= -->
-  <div id="view-form" class="view-section active">
+  <!-- ==================== 1. 記録フォーム画面 ==================== -->
+  <section id="view-form" class="view-section active">
 
-    <div class="rec-nav">
-      <button type="button" onclick="changeDate(-1)">◀ 前日</button>
-      <input type="date" id="currentDate" onchange="loadRecord(this.value)">
-      <button type="button" onclick="goToday()">今日</button>
-      <button type="button" onclick="changeDate(1)">翌日 ▶</button>
+    <!-- 日付・環境＆音声入力一括バー -->
+    <div class="card">
+      <div class="top-bar-grid">
+        <div>
+          <label for="recDate">対象日付</label>
+          <input type="date" id="recDate" onchange="loadRecordByDate(this.value)">
+        </div>
+        <div>
+          <label for="weather">天気・気温環境</label>
+          <input type="text" id="weather" placeholder="例: 晴れ 14℃ 佐賀">
+        </div>
+      </div>
+
+      <div class="voice-box">
+        <label for="voiceScratchpad">🎙️ 音声メモ＆自動振り分け（アプリ内マイク / Gboard音声入力 両対応）</label>
+        <textarea id="voiceScratchpad" rows="2" placeholder="例：「6時半に起きた、途中覚醒あり。朝食は納豆とバナナとデカフェ。7時10分にお通じ普通便、14時にも軟便。昼食は生姜焼き弁当。コーヒー450円」"></textarea>
+        <div class="voice-controls">
+          <button type="button" id="btnMic" class="btn-mic" onclick="toggleSpeechRecognition()">🎤 音声入力開始</button>
+          <button type="button" id="btnParse" class="btn-parse" onclick="parseAndDistribute()">⚡ 自動振り分け実行</button>
+        </div>
+      </div>
     </div>
 
-    <!-- テキスト・音声入力・一括振り分け -->
-    <div class="card voice-card">
-      <div class="card-title">
-        <span>🎙️ テキスト・音声入力 一括振り分け</span>
-        <span class="table-tag">スクリプト自動転記</span>
-      </div>
-      <textarea id="voiceBuffer" class="voice-input" placeholder="Gboardの音声入力やテキスト貼り付け後に「自動振り分け実行」を押します。&#10;例：天気は晴れ。5時に目覚め、6時半起き、23時半就寝、途中覚醒なし。体重62.5キロ。いつものルーティンやってレカンに行った。歩数は8200歩。お通じ1回快便。トレード秒スキャで1勝4敗、マイナス8000円。"></textarea>
-      <div class="voice-actions">
-        <button type="button" class="btn btn-mic" id="micBtn" onclick="toggleSpeech()">🎤 音声入力</button>
-        <button type="button" class="btn btn-primary" onclick="parseAndFill()">⚡ 自動振り分け実行</button>
-        <button type="button" class="btn btn-sub" onclick="clearAutoHighlights()">枠色リセット</button>
-      </div>
-      <div style="font-size:12px; color:#475569; margin-top:6px;">
-        ※「いつものルーティン」でラジオ体操・腕立て30・腹筋30・英語アプリを一括セットします。食事が既に入力済みの場合は末尾に追記します。
-      </div>
-    </div>
-
-    <!-- 大カテゴリー切り替えボタン（6ボタン） -->
-    <div class="cat-nav">
-      <button type="button" class="cat-btn active" id="catbtn-body" onclick="switchCategory('body')">体調・睡眠<span class="cat-badge" id="badge-body"></span></button>
-      <button type="button" class="cat-btn" id="catbtn-habit" onclick="switchCategory('habit')">健康・予定<span class="cat-badge" id="badge-habit"></span></button>
-      <button type="button" class="cat-btn" id="catbtn-meal" onclick="switchCategory('meal')">食事・栄養<span class="cat-badge" id="badge-meal"></span></button>
-      <button type="button" class="cat-btn" id="catbtn-event" onclick="switchCategory('event')">イベント<span class="cat-badge" id="badge-event"></span></button>
-      <button type="button" class="cat-btn" id="catbtn-life" onclick="switchCategory('life')">投資・買物<span class="cat-badge" id="badge-life"></span></button>
-      <button type="button" class="cat-btn" id="catbtn-all" onclick="switchCategory('all')">全部表示</button>
-    </div>
-
-    <!-- [カテゴリー1] 体調・睡眠・環境 -->
-    <div class="cat-panel active" id="panel-body">
+    <!-- カテゴリー1：体調・睡眠 -->
+    <div id="cat-sleep" class="cat-panel active">
       <div class="card">
-        <div class="card-title">
-          <span>1. 基本情報・睡眠・体調・外部環境</span>
-          <span class="table-tag">親: 日次レコード</span>
-        </div>
-
-        <div class="field-group" id="fg-weather">
-          <label class="field-label">外部環境・天気</label>
-          <div class="btn-group" data-field="weather" style="margin-bottom:6px;">
-            <button type="button" class="choice-btn" onclick="selectChoice('weather','晴れ',this,'green')">☀️ 晴れ</button>
-            <button type="button" class="choice-btn" onclick="selectChoice('weather','曇り',this)">☁️ 曇り</button>
-            <button type="button" class="choice-btn" onclick="selectChoice('weather','雨',this)">🌧️ 雨</button>
-            <button type="button" class="choice-btn" onclick="selectChoice('weather','猛暑',this,'red')">🔥 猛暑</button>
-            <button type="button" class="choice-btn" onclick="selectChoice('weather','台風・荒天',this,'red')">🌀 荒天</button>
+        <div class="card-title"><span>🛏️ 体調・睡眠・バイタル</span></div>
+        <div class="grid-3 field-group">
+          <div>
+            <label for="bedTime">就寝時刻</label>
+            <input type="time" id="bedTime">
           </div>
-          <input type="text" id="envMemo" placeholder="気温・滞在拠点・環境メモ（例：佐賀・朝冷え込み / ホーチミン・スコール）" oninput="saveCurrentRecord()">
-        </div>
-
-        <div class="grid-3">
-          <div class="field-group" id="fg-sleepTime">
-            <label class="field-label">就寝時間（前夜）</label>
-            <select id="sleepTime" onchange="saveCurrentRecord(); updateSleepCalc();"></select>
+          <div>
+            <label for="wakeTime">目覚め時刻</label>
+            <input type="time" id="wakeTime">
           </div>
-          <div class="field-group" id="fg-awakingTime">
-            <label class="field-label">目覚め (awaking)</label>
-            <select id="awakingTime" onchange="saveCurrentRecord(); updateSleepCalc();"></select>
-          </div>
-          <div class="field-group" id="fg-wakeTime">
-            <label class="field-label">起床時間 (get up)</label>
-            <select id="wakeTime" onchange="saveCurrentRecord(); updateSleepCalc();"></select>
+          <div>
+            <label for="getUpTime">離床（get up）</label>
+            <input type="time" id="getUpTime">
           </div>
         </div>
 
-        <div class="calc-box">
-          <span class="calc-label">🧮 自動計算：睡眠目安（就寝 → 目覚め / 起床）</span>
-          <span class="calc-val" id="sleepDurationCalc">--</span>
-        </div>
-
-        <div class="grid-2">
-          <div class="field-group" id="fg-midWake">
-            <label class="field-label">夜中の途中覚醒</label>
-            <div class="btn-group" data-field="midWake">
-              <button type="button" class="choice-btn" onclick="selectChoice('midWake','あり',this,'red')">あり</button>
-              <button type="button" class="choice-btn" onclick="selectChoice('midWake','なし',this,'green')">なし</button>
-            </div>
-          </div>
-          <div class="field-group" id="fg-weight">
-            <label class="field-label">体重 (kg)</label>
-            <input type="number" step="0.1" id="weight" placeholder="例: 62.5" onchange="saveCurrentRecord()">
-          </div>
-        </div>
-
-        <div class="field-group" id="fg-sleepQuality">
-          <label class="field-label">睡眠の質</label>
-          <div class="btn-group" data-field="sleepQuality">
-            <button type="button" class="choice-btn" onclick="selectChoice('sleepQuality','良い',this)">良い</button>
-            <button type="button" class="choice-btn" onclick="selectChoice('sleepQuality','普通',this)">普通</button>
-            <button type="button" class="choice-btn" onclick="selectChoice('sleepQuality','浅い',this)">浅い</button>
-            <button type="button" class="choice-btn" onclick="selectChoice('sleepQuality','不足',this)">不足</button>
-          </div>
-        </div>
-
-        <div class="field-group" id="fg-morningMood">
-          <label class="field-label">起き抜けの気分</label>
-          <div class="btn-group" data-field="morningMood">
-            <button type="button" class="choice-btn" onclick="selectChoice('morningMood','スッキリ',this)">スッキリ</button>
-            <button type="button" class="choice-btn" onclick="selectChoice('morningMood','普通',this)">普通</button>
-            <button type="button" class="choice-btn" onclick="selectChoice('morningMood','重い',this)">重い</button>
-          </div>
-        </div>
-
-        <div class="field-group" id="fg-morningCondition">
-          <label class="field-label">起き抜けの体調</label>
-          <div class="btn-group" data-field="morningCondition">
-            <button type="button" class="choice-btn" onclick="selectChoice('morningCondition','絶好調',this)">絶好調</button>
-            <button type="button" class="choice-btn" onclick="selectChoice('morningCondition','良好',this)">良好</button>
-            <button type="button" class="choice-btn" onclick="selectChoice('morningCondition','普通',this)">普通</button>
-            <button type="button" class="choice-btn" onclick="selectChoice('morningCondition','不調',this)">不調</button>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="field-group" id="fg-bowelCount">
-            <label class="field-label">お通じの回数</label>
-            <div class="stepper">
-              <button type="button" class="stepper-btn" onclick="stepNumber('bowelCount', -1)">－</button>
-              <input type="number" id="bowelCount" min="0" value="0" onchange="saveCurrentRecord()">
-              <button type="button" class="stepper-btn plus" onclick="stepNumber('bowelCount', 1)">＋</button>
-            </div>
-          </div>
-          <div class="field-group" id="fg-bowelState">
-            <label class="field-label">お通じの状態</label>
-            <select id="bowelState" onchange="saveCurrentRecord()">
-              <option value="">選択なし</option>
-              <option value="快便">快便</option>
-              <option value="普通">普通</option>
-              <option value="硬め">硬め</option>
-              <option value="軟便">軟便</option>
+        <div class="grid-2 field-group">
+          <div>
+            <label for="midWake">途中覚醒</label>
+            <select id="midWake">
               <option value="なし">なし</option>
+              <option value="途中覚醒あり（1回）">途中覚醒あり（1回）</option>
+              <option value="途中覚醒あり（2回以上）">途中覚醒あり（2回以上）</option>
+            </select>
+          </div>
+          <div>
+            <label for="sleepQuality">睡眠の質・体調感</label>
+            <select id="sleepQuality">
+              <option value="良好">良好</option>
+              <option value="普通">普通</option>
+              <option value="やや疲れ・眠気">やや疲れ・眠気</option>
+              <option value="不調・寝不足">不調・寝不足</option>
             </select>
           </div>
         </div>
-      </div>
-    </div>
 
-    <!-- [カテゴリー2] 健康管理・毎日ルーティン・タスク（アプリ起点Googleカレンダー登録） -->
-    <div class="cat-panel" id="panel-habit">
-      <div class="card">
-        <div class="card-title">
-          <span>2. 健康管理・毎日ルーティン・予定管理</span>
-          <span class="table-tag">親: 日次レコード</span>
-        </div>
-
-        <div class="grid-2">
-          <div class="field-group" id="fg-radioTaiso">
-            <label class="field-label">ラジオ体操</label>
-            <div class="btn-group" data-field="radioTaiso">
-              <button type="button" class="choice-btn" onclick="selectChoice('radioTaiso','実施',this,'green')">実施</button>
-              <button type="button" class="choice-btn" onclick="selectChoice('radioTaiso','未実施',this)">未実施</button>
-            </div>
+        <div class="grid-3 field-group">
+          <div>
+            <label for="weight">体重 (kg)</label>
+            <input type="number" step="0.1" id="weight" placeholder="65.0">
           </div>
-          <div class="field-group" id="fg-cafeRecan">
-            <label class="field-label">カフェ「レカン」</label>
-            <div class="btn-group" data-field="cafeRecan">
-              <button type="button" class="choice-btn" onclick="selectChoice('cafeRecan','行った',this,'green')">行った</button>
-              <button type="button" class="choice-btn" onclick="selectChoice('cafeRecan','行かず',this)">行かず</button>
-            </div>
+          <div>
+            <label for="bpHigh">最高血圧</label>
+            <input type="number" id="bpHigh" placeholder="125">
+          </div>
+          <div>
+            <label for="bpLow">最低血圧</label>
+            <input type="number" id="bpLow" placeholder="78">
           </div>
         </div>
 
-        <div class="grid-2">
-          <div class="field-group" id="fg-pushups">
-            <label class="field-label">腕立て伏せ (回)</label>
-            <div class="stepper">
-              <button type="button" class="stepper-btn" onclick="stepNumber('pushups', -10)">－</button>
-              <input type="number" id="pushups" min="0" value="0" onchange="saveCurrentRecord()">
-              <button type="button" class="stepper-btn plus" onclick="stepNumber('pushups', 10)">＋</button>
-            </div>
-          </div>
-          <div class="field-group" id="fg-situps">
-            <label class="field-label">腹筋 (回)</label>
-            <div class="stepper">
-              <button type="button" class="stepper-btn" onclick="stepNumber('situps', -10)">－</button>
-              <input type="number" id="situps" min="0" value="0" onchange="saveCurrentRecord()">
-              <button type="button" class="stepper-btn plus" onclick="stepNumber('situps', 10)">＋</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="field-group" id="fg-steps">
-          <label class="field-label">歩数 (歩) ※未計測日は「記録なし」を選択可</label>
-          <div class="steps-row">
-            <input type="number" id="steps" min="0" value="0" onchange="saveCurrentRecord()">
-            <button type="button" class="steps-norec-btn" id="stepsNoRecordBtn" onclick="toggleStepsNoRecord()">記録なし</button>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="field-group" id="fg-englishApp">
-            <label class="field-label">英語アプリ学習</label>
-            <div class="btn-group" data-field="englishApp">
-              <button type="button" class="choice-btn" onclick="selectChoice('englishApp','実施',this,'green')">実施</button>
-              <button type="button" class="choice-btn" onclick="selectChoice('englishApp','未実施',this)">未実施</button>
-            </div>
-          </div>
-          <div class="field-group" id="fg-dailyTask">
-            <label class="field-label">今日のタスク達成度</label>
-            <div class="btn-group" data-field="dailyTask">
-              <button type="button" class="choice-btn" onclick="selectChoice('dailyTask','完了',this,'green')">完了</button>
-              <button type="button" class="choice-btn" onclick="selectChoice('dailyTask','一部',this)">一部</button>
-              <button type="button" class="choice-btn" onclick="selectChoice('dailyTask','未達',this)">未達</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="field-group" id="fg-todoList">
-          <label class="field-label">やること・予定リスト（ここからGoogleカレンダーへ直接登録）</label>
-          <div id="todoListContainer"></div>
-          <div class="cal-box">
-            <div class="cal-actions">
-              <button type="button" class="btn-sub-add" onclick="addTodoItem()">＋ 予定・タスク追加</button>
-              <button type="button" class="btn btn-sub" onclick="carryOverUnfinishedTodos()">➡️ 未完了を翌日へ繰越</button>
-              <button type="button" class="btn btn-sub" onclick="exportTodosAsICS()">📤 .ics一括書き出し</button>
-            </div>
-            <div style="font-size:11px; color:#475569; margin-top:6px;">
-              ※各行の「📅 カレンダー」を押すと、日付・時間・予定名が入力済みのGoogleカレンダー作成画面が開きます。
-            </div>
-          </div>
-        </div>
-
-        <div class="field-group" id="fg-taskContent">
-          <label class="field-label">予定・タスク補足メモ</label>
-          <textarea id="taskContent" class="field-text" placeholder="段取りメモや振り返りなど" oninput="saveCurrentRecord()"></textarea>
+        <div class="field-group" style="margin-bottom:0;">
+          <label for="healthNote">体調・睡眠メモ</label>
+          <input type="text" id="healthNote" placeholder="例: 夜間トイレ1回、朝の目覚めスッキリ">
         </div>
       </div>
     </div>
 
-    <!-- [カテゴリー3] 食事・間食 ＆ 栄養バランス（v5.2 大型複数行＋定番追記チップ＋辞書拡充） -->
-    <div class="cat-panel" id="panel-meal">
+    <!-- カテゴリー2：健康・お通じ（複数回明細対応） -->
+    <div id="cat-bowel" class="cat-panel">
       <div class="card">
         <div class="card-title">
-          <span>3. 食事・間食記録 ＆ 栄養バランス自動判定</span>
-          <span class="table-tag">親: 日次レコード</span>
+          <span>🚽 お通じ（排便）回数別明細</span>
+          <span id="bowelCountLabel" style="font-size:13px; color:#0284c7;">合計 0回</span>
         </div>
+        <p style="font-size:12.5px; color:#475569; margin-top:0;">1日のうち複数回あった場合、回数ごとに時刻・状態・メモを追加して記録できます。</p>
+        <div id="bowelList"></div>
+        <button type="button" class="btn-add-row" onclick="addBowelRow()">＋ お通じの記録を追加する</button>
+      </div>
+    </div>
 
-        <!-- 朝食 -->
-        <div class="meal-box" id="fg-breakfast">
+    <!-- カテゴリー3：食事・栄養バランス -->
+    <div id="cat-meal" class="cat-panel">
+      <div class="card">
+        <div class="card-title"><span>🍽️ 食事・間食＆栄養バランス判定</span></div>
+
+        <div class="field-group">
           <div class="meal-header">
-            <div class="meal-header-left">
-              <span>🌅 朝食</span>
-              <input type="time" id="bfTime" onchange="saveCurrentRecord()">
-            </div>
-            <div class="btn-group" data-field="bfType" style="width:136px;">
-              <button type="button" class="choice-btn selected" onclick="selectChoice('bfType','自炊',this)">自炊</button>
-              <button type="button" class="choice-btn" onclick="selectChoice('bfType','外食',this)">外食</button>
-            </div>
+            <label for="breakfast" style="margin:0;">🌅 朝食</label>
+            <input type="time" id="breakfastTime" class="meal-time-input">
           </div>
-          <textarea id="bfContent" class="meal-textarea" rows="3" placeholder="品目が多い場合も複数行で自由に書けます（例：納豆、豆腐とあおさの味噌汁、無糖ヨーグルト、バナナ、デカフェ）" oninput="saveCurrentRecord(); evaluateNutrition();"></textarea>
-          <div class="chip-bar" id="chips-bf"></div>
+          <textarea id="breakfast" rows="2" oninput="evaluateNutrition()" placeholder="品目が多い場合も複数行で記入できます"></textarea>
+          <div class="chip-row">
+            <button type="button" class="food-chip" onclick="appendMeal('breakfast','納豆')">+納豆</button>
+            <button type="button" class="food-chip" onclick="appendMeal('breakfast','豆腐味噌汁')">+豆腐味噌汁</button>
+            <button type="button" class="food-chip" onclick="appendMeal('breakfast','無糖ヨーグルト')">+無糖ヨーグルト</button>
+            <button type="button" class="food-chip" onclick="appendMeal('breakfast','バナナ')">+バナナ</button>
+            <button type="button" class="food-chip" onclick="appendMeal('breakfast','デカフェ')">+デカフェ</button>
+            <button type="button" class="food-chip" onclick="appendMeal('breakfast','ライ麦パン')">+ライ麦パン</button>
+          </div>
         </div>
 
-        <!-- 昼食 -->
-        <div class="meal-box" id="fg-lunch">
+        <div class="field-group">
           <div class="meal-header">
-            <div class="meal-header-left">
-              <span>☀️ 昼食</span>
-              <input type="time" id="lnTime" onchange="saveCurrentRecord()">
-            </div>
-            <div class="btn-group" data-field="lnType" style="width:136px;">
-              <button type="button" class="choice-btn selected" onclick="selectChoice('lnType','自炊',this)">自炊</button>
-              <button type="button" class="choice-btn" onclick="selectChoice('lnType','外食',this)">外食</button>
-            </div>
+            <label for="lunch" style="margin:0;">☀️ 昼食</label>
+            <input type="time" id="lunchTime" class="meal-time-input">
           </div>
-          <textarea id="lnContent" class="meal-textarea" rows="3" placeholder="品目・補食を複数行で入力（例：おにぎり2個、鶏むね肉とブロッコリーのサラダ、トマトジュース）" oninput="saveCurrentRecord(); evaluateNutrition();"></textarea>
-          <div class="chip-bar" id="chips-ln"></div>
+          <textarea id="lunch" rows="2" oninput="evaluateNutrition()" placeholder="例: 生姜焼き弁当、ブロッコリー、トマトジュース"></textarea>
+          <div class="chip-row">
+            <button type="button" class="food-chip" onclick="appendMeal('lunch','白米')">+白米</button>
+            <button type="button" class="food-chip" onclick="appendMeal('lunch','おにぎり')">+おにぎり</button>
+            <button type="button" class="food-chip" onclick="appendMeal('lunch','トマトジュース')">+トマトジュース</button>
+            <button type="button" class="food-chip" onclick="appendMeal('lunch','ブロッコリー')">+ブロッコリー</button>
+            <button type="button" class="food-chip" onclick="appendMeal('lunch','もずく酢')">+もずく酢</button>
+          </div>
         </div>
 
-        <!-- 間食・おやつ -->
-        <div class="meal-box" id="fg-snack">
+        <div class="field-group">
           <div class="meal-header">
-            <div class="meal-header-left">
-              <span>☕ 間食・おやつ</span>
-              <input type="time" id="snTime" onchange="saveCurrentRecord()">
-            </div>
-            <div class="btn-group" data-field="snType" style="width:136px;">
-              <button type="button" class="choice-btn selected" onclick="selectChoice('snType','自炊',this)">自宅</button>
-              <button type="button" class="choice-btn" onclick="selectChoice('snType','外食',this)">外食</button>
-            </div>
+            <label for="dinner" style="margin:0;">🌙 夕食</label>
+            <input type="time" id="dinnerTime" class="meal-time-input">
           </div>
-          <textarea id="snContent" class="meal-textarea" rows="2" placeholder="例：カシューナッツ、りんご、きび砂糖あんこ、デカフェ" oninput="saveCurrentRecord(); evaluateNutrition();"></textarea>
-          <div class="chip-bar" id="chips-sn"></div>
+          <textarea id="dinner" rows="2" oninput="evaluateNutrition()" placeholder="例: 鶏肉と野菜のトマト豆乳煮、冷奴"></textarea>
+          <div class="chip-row">
+            <button type="button" class="food-chip" onclick="appendMeal('dinner','冷奴')">+冷奴</button>
+            <button type="button" class="food-chip" onclick="appendMeal('dinner','焼き魚')">+焼き魚</button>
+            <button type="button" class="food-chip" onclick="appendMeal('dinner','鶏むね肉')">+鶏むね肉</button>
+            <button type="button" class="food-chip" onclick="appendMeal('dinner','野菜サラダ')">+野菜サラダ</button>
+            <button type="button" class="food-chip" onclick="appendMeal('dinner','玄米')">+玄米</button>
+          </div>
         </div>
 
-        <!-- 夕食 -->
-        <div class="meal-box" id="fg-dinner">
-          <div class="meal-header">
-            <div class="meal-header-left">
-              <span>🌙 夕食</span>
-              <input type="time" id="dnTime" onchange="saveCurrentRecord()">
-            </div>
-            <div class="btn-group" data-field="dnType" style="width:136px;">
-              <button type="button" class="choice-btn selected" onclick="selectChoice('dnType','自炊',this)">自炊</button>
-              <button type="button" class="choice-btn" onclick="selectChoice('dnType','外食',this)">外食</button>
-            </div>
+        <div class="field-group">
+          <label for="snack">🍎 間食・サプリ・飲み物</label>
+          <textarea id="snack" rows="2" oninput="evaluateNutrition()" placeholder="例: カシューナッツ、りんご、きび砂糖あんこ、ホエイプロテイン"></textarea>
+          <div class="chip-row">
+            <button type="button" class="food-chip" onclick="appendMeal('snack','カシューナッツ')">+カシューナッツ</button>
+            <button type="button" class="food-chip" onclick="appendMeal('snack','りんご')">+りんご</button>
+            <button type="button" class="food-chip" onclick="appendMeal('snack','プロテイン')">+プロテイン</button>
+            <button type="button" class="food-chip" onclick="appendMeal('snack','クレアチン')">+クレアチン</button>
+            <button type="button" class="food-chip" onclick="appendMeal('snack','もろみ酢')">+もろみ酢</button>
           </div>
-          <textarea id="dnContent" class="meal-textarea" rows="3" placeholder="例：豚ロース生姜焼き、もずく酢、豆腐、ライ麦パン、野菜シチュー" oninput="saveCurrentRecord(); evaluateNutrition();"></textarea>
-          <div class="chip-bar" id="chips-dn"></div>
         </div>
 
-        <div class="nutrition-panel" id="nutritionPanel">
-          <div class="nutri-score" id="nutriScore">栄養バランス判定：食事内容を入力すると自動判定します</div>
-          <div class="nutri-sub" id="nutriDetail"></div>
+        <div class="nutri-box">
+          <strong>🥗 栄養バランス自動判定（5大栄養素＋発酵・食物繊維）</strong>
+          <div id="nutriBadges" class="nutri-badges"></div>
+          <div id="nutriDetail" style="margin-top:6px; font-size:12px; color:#334155;">食事を入力すると判定内訳が表示されます。</div>
         </div>
       </div>
     </div>
 
-    <!-- [カテゴリー4] イベント（会食・打ち合わせ・交際・感想・家計簿連動支出） -->
-    <div class="cat-panel" id="panel-event">
+    <!-- カテゴリー4：運動・習慣 -->
+    <div id="cat-habit" class="cat-panel">
       <div class="card">
-        <div class="card-title">
-          <span>4. イベント・会食・交際記録（家計簿自動連動）</span>
-          <span class="table-tag">子: イベント明細</span>
+        <div class="card-title"><span>🏃 毎日のルーティン・運動・学習</span></div>
+        <div class="habit-grid field-group">
+          <label class="habit-item"><input type="checkbox" id="hbRadio"> ラジオ体操</label>
+          <label class="habit-item"><input type="checkbox" id="hbPushup"> 腕立て伏せ</label>
+          <label class="habit-item"><input type="checkbox" id="hbSitup"> 腹筋</label>
+          <label class="habit-item"><input type="checkbox" id="hbWalk"> ウォーキング・散歩</label>
+          <label class="habit-item"><input type="checkbox" id="hbEnglish"> 英会話（NativeCamp等）</label>
+          <label class="habit-item"><input type="checkbox" id="hbGuitar"> ギター練習</label>
         </div>
-        <div id="eventsContainer"></div>
-        <div style="margin-top:8px;">
-          <button type="button" class="btn btn-sub" onclick="addEventItem()">＋ イベント・会食記録を追加</button>
-        </div>
-        <div class="calc-box" style="margin-top:10px; margin-bottom:0;">
-          <span class="calc-label">🧮 本日のイベント・交際費合計（家計簿連動）</span>
-          <span class="calc-val"><span id="eventTotal">0</span> 円</span>
+        <div class="grid-2 field-group">
+          <div>
+            <label for="steps">歩数 / 運動時間</label>
+            <input type="text" id="steps" placeholder="例: 6,500歩 / 40分">
+          </div>
+          <div>
+            <label for="studyMemo">学習・開発作業メモ</label>
+            <input type="text" id="studyMemo" placeholder="例: Twins設計、note記事執筆">
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- [カテゴリー5] 投資・買物・自由雑記 -->
-    <div class="cat-panel" id="panel-life">
-      <!-- 5. トレード記録（セッション一塊明細・勝敗内訳対応 v5.2） -->
-      <div class="card" id="fg-tradeSessions">
-        <div class="card-title">
-          <span>5. トレード記録（セッション一塊明細・家計簿連動）</span>
-          <span class="table-tag">子: トレードセッション</span>
-        </div>
-
-        <div class="trade-summary-grid">
-          <div class="tsum-box">
-            <div class="tsum-val" id="sumTradeSessions">0枠 / 0回</div>
-            <div class="tsum-lbl">セッション / 総回数</div>
-          </div>
-          <div class="tsum-box">
-            <div class="tsum-val" id="dailyTradePnLCalc">0 円</div>
-            <div class="tsum-lbl">当日合計損益</div>
-          </div>
-          <div class="tsum-box">
-            <div class="tsum-val" id="sumTradeWinRate">--</div>
-            <div class="tsum-lbl">通算戦績・勝率</div>
-          </div>
-        </div>
-
-        <div id="tradeSessionsContainer"></div>
-
-        <button type="button" class="btn-add-dashed" onclick="addTradeSession()">＋ トレードセッション（一塊）を追加</button>
-      </div>
-
-      <!-- 6. 買い物記録（カテゴリー ＞ 複数商品 階層ポータル） -->
+    <!-- カテゴリー5：トレード（セッション一塊明細） -->
+    <div id="cat-trade" class="cat-panel">
       <div class="card">
         <div class="card-title">
-          <span>6. 買い物明細（家計簿自動連動）</span>
-          <span class="table-tag">子: カテゴリー ＞ 孫: 商品明細</span>
+          <span>📈 トレードセッション明細（日経225先物 / FX / 株式）</span>
+          <span id="dayTradeSummary" style="font-size:13px; font-weight:800;">損益: 0円</span>
         </div>
-        <div id="shoppingCategoriesContainer"></div>
-        <div style="margin-top:8px;">
-          <button type="button" class="btn btn-sub" onclick="addShoppingCategory()">＋ 買い物カテゴリーを追加</button>
-        </div>
-        <div class="calc-box" style="margin-top:10px; margin-bottom:0;">
-          <span class="calc-label">🧮 本日の買い物合計（家計簿連動）</span>
-          <span class="calc-val"><span id="shoppingTotal">0</span> 円</span>
-        </div>
+        <div id="tradeList"></div>
+        <button type="button" class="btn-add-row" onclick="addTradeRow()">＋ トレードセッションを追加</button>
       </div>
+    </div>
 
-      <!-- 7. その他雑記 -->
+    <!-- カテゴリー6：支出・家計簿入力 -->
+    <div id="cat-money" class="cat-panel">
       <div class="card">
         <div class="card-title">
-          <span>7. その他・自由雑記</span>
-          <span class="table-tag">親: 日次レコード</span>
+          <span>👛 本日の支出・家計記録</span>
+          <span id="dayExpenseSummary" style="font-size:13px; color:#dc2626;">合計: 0円</span>
         </div>
-        <div class="field-group" id="fg-generalMemo">
-          <textarea id="generalMemo" class="field-text" style="min-height:100px;" placeholder="今日の出来事、気づき、アイディアなど" oninput="saveCurrentRecord()"></textarea>
+        <div id="expenseList"></div>
+        <button type="button" class="btn-add-row" onclick="addExpenseRow()">＋ 支出項目を追加</button>
+      </div>
+    </div>
+
+    <!-- カテゴリー7：日記・イベント・予定 -->
+    <div id="cat-memo" class="cat-panel">
+      <div class="card">
+        <div class="card-title"><span>📓 日記・出来事・イベント・予定</span></div>
+        <div class="field-group">
+          <label for="categoryTag">区分</label>
+          <select id="categoryTag">
+            <option value="日常・ライフログ">日常・ライフログ</option>
+            <option value="イベント・外出">イベント・外出</option>
+            <option value="アプリ開発・仕事">アプリ開発・仕事</option>
+            <option value="旅行・ベトナム関連">旅行・ベトナム関連</option>
+            <option value="音楽・ライブ">音楽・ライブ</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="diaryText">日記・振り返り・気づき</label>
+          <textarea id="diaryText" rows="5" placeholder="今日の出来事、感じたこと、アイデアなど"></textarea>
+        </div>
+        <div class="field-group" style="margin-bottom:0;">
+          <label for="nextTask">Googleカレンダーへ登録する予定・タスク</label>
+          <input type="text" id="nextTask" placeholder="例: 10:00 Nhatさんとアプリ打ち合わせ">
         </div>
       </div>
     </div>
 
-  </div>
+  </section>
 
-  <!-- ================= LIST VIEW ================= -->
-  <div id="view-list" class="view-section">
+  <!-- ==================== 2. リスト一覧画面 ==================== -->
+  <section id="view-list" class="view-section">
     <div class="card">
       <div class="card-title">
-        <span>対象レコード絞り込み ＆ 期間自動集計</span>
-        <span class="table-tag" id="foundCountBadge">0件表示</span>
+        <span>📋 記録一覧・データ管理</span>
       </div>
-
-      <div class="filter-bar">
-        <button type="button" class="filter-btn active" id="flt-all" onclick="setPeriodFilter('all')">全レコード</button>
-        <button type="button" class="filter-btn" id="flt-month" onclick="setPeriodFilter('month')">今月</button>
-        <button type="button" class="filter-btn" id="flt-week" onclick="setPeriodFilter('week')">今週</button>
-        <button type="button" class="filter-btn" id="flt-custom" onclick="setPeriodFilter('custom')">カスタム</button>
+      <div class="field-group">
+        <input type="text" id="searchQuery" oninput="renderList()" placeholder="🔍 キーワード検索（日付・食事・日記・お通じ・銘柄など）">
       </div>
-
-      <div class="custom-range" id="customRangeBox">
-        <input type="date" id="filterFrom" onchange="renderList()">
-        <span>〜</span>
-        <input type="date" id="filterTo" onchange="renderList()">
-      </div>
-
-      <input type="text" id="searchKeyword" placeholder="🔍 キーワード検索（レカン、秒スキャ、日経、おにぎり、イベントなど）" oninput="renderList()" style="margin-bottom:10px;">
-
-      <div class="stats-bar">
-        <div class="stat-box"><div class="stat-val" id="statCount">0件</div><div class="stat-lbl">対象レコード数</div></div>
-        <div class="stat-box"><div class="stat-val" id="statTradePnL">0円</div><div class="stat-lbl">トレード累計損益</div></div>
-        <div class="stat-box"><div class="stat-val" id="statSpend">0円</div><div class="stat-lbl">買い物＋イベント支出</div></div>
-        <div class="stat-box"><div class="stat-val" id="statSteps">0</div><div class="stat-lbl">平均歩数（記録日のみ）</div></div>
-        <div class="stat-box"><div class="stat-val" id="statWeight">--</div><div class="stat-lbl">平均体重（記録日のみ）</div></div>
-        <div class="stat-box"><div class="stat-val" id="statMidWake">0日</div><div class="stat-lbl">途中覚醒あり日数</div></div>
-      </div>
-
-      <div id="recordListContainer"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>データバックアップ（JSON書き出し・復元）</span></div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" onclick="exportJSON()">📤 JSONファイル書き出し</button>
-        <label class="btn btn-sub" style="cursor:pointer;">
-          📥 JSONから復元 <input type="file" accept=".json,.txt,application/json,text/plain" style="display:none;" onchange="importJSON(event)">
+      <div class="grid-2" style="margin-bottom:10px;">
+        <button type="button" class="btn-add-row" onclick="exportJSON()">📤 JSON書き出し（バックアップ）</button>
+        <label class="btn-add-row" style="text-align:center; margin:0; cursor:pointer;">
+          📥 JSONから復元
+          <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)">
         </label>
       </div>
-      <div style="font-size:11px; color:#64748b; margin-top:6px;">
-        ※日次レコード（トレードセッション明細含む）・家計簿・更新履歴のすべてが1つのJSONファイルに保存されます。
-      </div>
     </div>
-  </div>
+    <div id="recordsContainer"></div>
+  </section>
 
-  <!-- ================= KAKEIBO (HOUSEHOLD LEDGER) VIEW ================= -->
-  <div id="view-kakeibo" class="view-section">
+  <!-- ==================== 3. 家計簿・トレード集計画面 ==================== -->
+  <section id="view-kakeibo" class="view-section">
     <div class="card">
-      <div class="card-title">
-        <span>💰 家計簿レコード直接追加（光熱費・固定費・収入など）</span>
-        <span class="table-tag">独立テーブル: Kakeibo</span>
+      <div class="card-title"><span>💰 月別 家計支出＆トレード戦績集計</span></div>
+      <div class="field-group">
+        <label for="summaryMonth">対象年月</label>
+        <input type="month" id="summaryMonth" onchange="renderKakeiboAndTrade()">
       </div>
-      <div class="grid-3" style="margin-bottom:8px;">
-        <div>
-          <label class="field-label">日付</label>
-          <input type="date" id="kbDate">
-        </div>
-        <div>
-          <label class="field-label">収支区分</label>
-          <select id="kbType">
-            <option value="expense">支出（マイナス）</option>
-            <option value="income">収入（プラス）</option>
-          </select>
-        </div>
-        <div>
-          <label class="field-label">費目カテゴリー</label>
-          <select id="kbCategory">
-            <option value="水道光熱費">水道光熱費（電気・ガス・水道）</option>
-            <option value="通信・IT費">通信・IT費</option>
-            <option value="家賃・住居費">家賃・住居費</option>
-            <option value="食料品">食料品</option>
-            <option value="外食・カフェ">外食・カフェ</option>
-            <option value="接待交際費">接待交際費</option>
-            <option value="日用品">日用品</option>
-            <option value="交通・旅費">交通・旅費</option>
-            <option value="趣味・娯楽">趣味・娯楽</option>
-            <option value="医療・健康">医療・健康</option>
-            <option value="収入・報酬">収入・報酬</option>
-            <option value="その他">その他</option>
-          </select>
-        </div>
-      </div>
-      <div class="grid-2" style="margin-bottom:8px;">
-        <div>
-          <label class="field-label">内容・支払先（例：九州電力 12月分）</label>
-          <input type="text" id="kbTitle" placeholder="内容・店舗・会社名">
-        </div>
-        <div>
-          <label class="field-label">金額 (円)</label>
-          <input type="number" id="kbAmount" min="0" placeholder="例: 8500">
-        </div>
-      </div>
-      <button type="button" class="btn btn-primary" style="width:100%;" onclick="addKakeiboDirectEntry()">＋ 家計簿レコードを登録</button>
-    </div>
 
+      <h4 style="margin:10px 0 6px 0; color:var(--primary);">📈 トレード通算戦績（対象月）</h4>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">月間トレード損益</div>
+          <div id="statTradePnL" class="stat-val">0円</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">総勝敗数</div>
+          <div id="statTradeWL" class="stat-val">0勝0敗</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">実トレード勝率</div>
+          <div id="statTradeRate" class="stat-val">0.0%</div>
+        </div>
+      </div>
+
+      <h4 style="margin:14px 0 6px 0; color:var(--primary);">👛 家計支出集計（対象月）</h4>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">月間支出合計</div>
+          <div id="statExpTotal" class="stat-val val-minus">0円</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">記録日数</div>
+          <div id="statExpDays" class="stat-val">0日</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">1日平均支出</div>
+          <div id="statExpAvg" class="stat-val">0円</div>
+        </div>
+      </div>
+      <div id="categoryBreakdown" style="margin-top:10px;"></div>
+    </div>
+    <div id="kakeiboDetailList"></div>
+  </section>
+
+  <!-- ==================== 4. 更新履歴画面 ==================== -->
+  <section id="view-history" class="view-section">
     <div class="card">
-      <div class="card-title">
-        <span>📊 家計簿 統合集計・明細一覧（買い物・イベント・トレード自動合算）</span>
-        <span class="table-tag" id="kbCountBadge">0件</span>
+      <div class="card-title"><span>🕒 バージョン更新履歴</span></div>
+      <div style="margin-bottom:14px; border-left:3px solid #06b6d4; padding-left:10px;">
+        <strong>v5.3（2026-12-14）</strong>
+        <ul style="margin:4px 0; padding-left:18px; font-size:13.5px;">
+          <li><strong>2段ナビゲーションUI実装：</strong>最上段に大きめのメイン画面切替ボタン（フォーム・リスト・家計簿・更新履歴・DB定義）、その下にブラウザタブ形式のカテゴリー切替バーを配置。</li>
+          <li><strong>お通じ（排便）の複数回明細化：</strong>1日の中で複数回あった場合に、回数ごとに時刻・状態（快便/普通/硬め/軟便/下痢）・メモを個別記録可能に改修（既存データは1回目に自動移行）。</li>
+          <li><strong>音声入力＆自動振り分け機能の復旧・強化：</strong>アプリ内マイクおよびGboard音声入力テキストから、お通じ明細・睡眠・食事・家計簿へ一括振り分けできるよう解析処理を修正。</li>
+        </ul>
       </div>
-
-      <div class="filter-bar">
-        <button type="button" class="filter-btn active" id="kbflt-month" onclick="setKbPeriod('month')">今月</button>
-        <button type="button" class="filter-btn" id="kbflt-all" onclick="setKbPeriod('all')">全期間</button>
-        <button type="button" class="filter-btn" id="kbflt-week" onclick="setKbPeriod('week')">今週</button>
+      <div style="margin-bottom:14px; border-left:3px solid #94a3b8; padding-left:10px;">
+        <strong>v5.2（2026-12-13）</strong>
+        <ul style="margin:4px 0; padding-left:18px; font-size:13.5px;">
+          <li>トレードセッション明細方式（スタイル・銘柄・勝敗数内訳・勝率自動集計）導入。</li>
+          <li>食事入力欄の複数行化、定番ワンタップ追記チップ、栄養バランス判定辞書拡充。</li>
+        </ul>
       </div>
-
-      <div class="kb-summary-grid">
-        <div class="stat-box">
-          <div class="stat-val" style="color:#16a34a;" id="kbTotalIncome">0円</div>
-          <div class="stat-lbl">総収入（計算）</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val" style="color:#dc2626;" id="kbTotalExpense">0円</div>
-          <div class="stat-lbl">総支出（計算）</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val" id="kbBalance">0円</div>
-          <div class="stat-lbl">収支差額（計算）</div>
-        </div>
+      <div style="border-left:3px solid #94a3b8; padding-left:10px;">
+        <strong>v5.0（2026-12-10）</strong>
+        <ul style="margin:4px 0; padding-left:18px; font-size:13.5px;">
+          <li>ライフマネジメントDB化、家計簿タブ追加、途中覚醒・目覚め・get up時刻フィールド実装。</li>
+        </ul>
       </div>
-
-      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; margin-bottom:12px;">
-        <div style="font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">費目別 支出内訳（自動集計）</div>
-        <div class="kb-cat-bars" id="kbCategoryBars"></div>
-      </div>
-
-      <div id="kbListContainer"></div>
     </div>
-  </div>
+  </section>
 
-  <!-- ================= CHANGELOG VIEW ================= -->
-  <div id="view-changelog" class="view-section">
+  <!-- ==================== 5. DB定義書画面 ==================== -->
+  <section id="view-schema" class="view-section">
     <div class="card">
-      <div class="card-title">
-        <span>🛠️ アップグレード更新記録（新規レコード登録）</span>
-        <span class="table-tag">システムテーブル: Changelog</span>
-      </div>
-      <div style="font-size:12px; color:#475569; background:#eff6ff; padding:8px; border-radius:6px; margin-bottom:10px;">
-        <strong>採番ルール：</strong> 大幅刷新・大カテゴリー追加＝<code>X.0</code> ／ 機能追加・改善＝<code>X.Y</code> ／ 不具合修正＝<code>X.Y.Z</code>
-      </div>
-      <div class="grid-3" style="margin-bottom:8px;">
-        <div>
-          <label class="field-label">バージョン</label>
-          <input type="text" id="clVersion" placeholder="例: v5.3 または v5.2.1">
-        </div>
-        <div>
-          <label class="field-label">更新日</label>
-          <input type="date" id="clDate">
-        </div>
-        <div>
-          <label class="field-label">種別</label>
-          <select id="clType">
-            <option value="機能追加">機能追加</option>
-            <option value="仕様改善">仕様改善</option>
-            <option value="不具合修正">不具合修正</option>
-            <option value="設計メモ">設計メモ</option>
-          </select>
-        </div>
-      </div>
-      <div class="field-group" style="padding:0; margin-bottom:8px;">
-        <label class="field-label">更新内容・変更フィールド詳細</label>
-        <textarea id="clNote" class="field-text" placeholder="追加・修正したフィールド名や仕様変更の背景を記録します"></textarea>
-      </div>
-      <button type="button" class="btn btn-primary" style="width:100%;" onclick="addChangelogEntry()">＋ 更新記録レコードを追加</button>
+      <div class="card-title"><span>⚙️ ローカルDB仕様・データ構造定義（v5.3）</span></div>
+      <p style="font-size:13px;">保存先キー：<code>toshio_daily_lifelog_v4</code>（v4系・v5.0〜v5.2の全データを自動互換読み込み）</p>
+      <pre style="background:#0f172a; color:#e2e8f0; padding:10px; border-radius:8px; font-size:12px; overflow-x:auto;">{
+  "date": "YYYY-MM-DD",
+  "weather": "天気・気温環境",
+  "sleep": { "bedTime", "wakeTime", "getUpTime", "midWake", "quality", "weight", "bpHigh", "bpLow", "note" },
+  "bowelLogs": [
+    { "time": "HH:MM", "status": "普通便|快便|硬め|軟便|下痢", "note": "量・メモ" }
+  ],
+  "meals": { "breakfast", "breakfastTime", "lunch", "lunchTime", "dinner", "dinnerTime", "snack" },
+  "habits": { "radio", "pushup", "situp", "walk", "english", "guitar", "steps", "studyMemo" },
+  "trades": [
+    { "style", "symbol", "side", "wins", "losses", "pnl", "note" }
+  ],
+  "expenses": [
+    { "category", "item", "amount", "method" }
+  ],
+  "memo": { "categoryTag", "diaryText", "nextTask" }
+}</pre>
     </div>
+  </section>
 
-    <div class="card">
-      <div class="card-title">
-        <span>📜 バージョン履歴一覧（v4.0 〜 v5.2）</span>
-        <span class="table-tag" id="clCountBadge">0件</span>
-      </div>
-      <div id="changelogListContainer"></div>
-    </div>
-  </div>
+</div>
 
-  <!-- ================= SCHEMA VIEW ================= -->
-  <div id="view-schema" class="view-section">
-    <div class="card">
-      <div class="card-title"><span>FileMaker準拠 テーブル・リレーションシップ定義 (v5.2)</span></div>
-      <p style="font-size:13px; color:#475569;">
-        <strong>リレーションシップ:</strong> 親テーブル「日次レコード」（主キー：<code>日付</code>）に対して、「予定リスト」「イベント明細」「トレードセッション明細」「買い物カテゴリー＞商品明細」が1対多で結合します。
-      </p>
-      <h4>親テーブル：日次レコード</h4>
-      <table class="schema-tbl">
-        <tr><th>カテゴリー</th><th>フィールド名</th><th>型</th></tr>
-        <tr><td>主キー</td><td>日付 (YYYY-MM-DD)</td><td>日付</td></tr>
-        <tr><td>体調・睡眠・環境</td><td>天気(晴れ/曇り/雨/猛暑/荒天) / 環境メモ / 就寝 / 目覚め(awaking) / 起床(get up) / 途中覚醒(あり/なし) / 体重(kg) / 睡眠の質 / 気分 / 体調 / お通じ(回数/状態) / <em>睡眠目安(計算)</em></td><td>テキスト・数字・計算</td></tr>
-        <tr><td>健康・予定</td><td>ラジオ体操 / レカン / 腕立て / 腹筋 / 歩数(記録なし可) / 英語アプリ / タスク達成度 / 予定リスト(Googleカレンダー登録・翌日繰越・.ics出力)</td><td>テキスト・数字・配列</td></tr>
-        <tr><td>食事・栄養</td><td>朝・昼・間食・夕（時間 / 複数行内容 / 定番追記チップ / 自炊or外食）/ <em>栄養バランス自動判定(S/A/B/C・認識食材内訳・入力食数)</em></td><td>時間・テキスト・計算</td></tr>
-        <tr><td>イベント</td><td>種別 / タイトル / 相手・場所 / 満足度評価 / 感想 / 支出費目 / 金額(円) / <em>当日イベント支出(計算)</em></td><td>子テーブル配列・計算</td></tr>
-        <tr><td>投資・買物・雑記</td><td><strong>トレードセッション明細</strong>（時間帯 / トレードスタイル[秒スキャ・デイトレ標準・スイング] / 銘柄 / 回数 / <strong>勝ち数・負け数[X勝Y敗]</strong> / 売買 / 勝敗 / 損益 / 根拠振り返り）＋ <em>当日合計損益・通算戦績(計算)</em> / 買い物階層明細 / 自由雑記</td><td>子テーブル配列・計算</td></tr>
-      </table>
-
-      <h4>独立・システムテーブル</h4>
-      <table class="schema-tbl">
-        <tr><th>テーブル</th><th>フィールド名</th><th>備考</th></tr>
-        <tr><td>家計簿 (Kakeibo)</td><td>ID / 日付 / 収支区分 / 費目カテゴリー / 内容・支払先 / 金額</td><td>買い物・イベント支出およびトレードセッション損益と統合集計</td></tr>
-        <tr><td>更新履歴 (Changelog)</td><td>ID / バージョン / 更新日 / 種別 / 更新内容詳細</td><td>採番ルール：X.0(大幅刷新) / X.Y(改善) / X.Y.Z(修正)</td></tr>
-      </table>
-    </div>
-  </div>
-
+<!-- 下部固定保存ボタン -->
+<div id="bottomSaveBar" class="bottom-save-bar">
+  <button type="button" class="btn-save" onclick="saveCurrentRecord()">💾 この日の記録を保存</button>
+  <button type="button" class="btn-cal" onclick="exportToGoogleCalendar()">📅 カレンダー登録</button>
 </div>
 
 <script>
 const STORAGE_KEY = 'toshio_daily_lifelog_v4';
-const KAKEIBO_KEY = 'toshio_lifelog_kakeibo_v1';
-const CHANGELOG_KEY = 'toshio_lifelog_changelog_v1';
-const LEGACY_KEYS = ['toshio_lifelog_db_v4', 'toshio_daily_lifelog_v3'];
+let allRecords = {};
+let recognition = null;
+let isRecording = false;
 
-const BUILTIN_CHANGELOG = [
-  {
-    id: 'sys-v5.2',
-    version: 'v5.2',
-    date: '2026-12-14',
-    type: '仕様改善',
-    isSystem: true,
-    note: '・トレードセッション明細に「勝ち数・負け数（例：1勝4敗）」を追加し、上部サマリーに当日通算戦績と実トレード勝率を自動集計\n・食事欄（朝・昼・間食・夕）を大型複数行テキストエリアへ拡張し、よく食べる品目を1タップで追記できる「定番品目チップ」と音声追記モードを実装\n・栄養バランス判定のキーワード辞書を大幅拡充（「おにぎり」「白米」「玄米」「餅」「芋」「きび砂糖」「オリゴ糖」等を追加）し、達成食材と入力食数を表示'
-  },
-  {
-    id: 'sys-v5.1',
-    version: 'v5.1',
-    date: '2026-12-14',
-    type: '機能追加',
-    isSystem: true,
-    note: '・トレード記録を「セッション（一塊）明細ポータル」へ刷新（1日複数回・時間帯別の記録に対応）\n・「トレードスタイル（秒スキャ / デイトレ標準 / スイング）」および銘柄・売買方向・勝敗のプルダウン選択を導入'
-  },
-  {
-    id: 'sys-v5.0',
-    version: 'v5.0',
-    date: '2026-12-14',
-    type: '機能追加',
-    isSystem: true,
-    note: '【メジャーアップデート】日記DBから「ライフマネジメント DB」へ進化\n・上部タブに「家計簿」を新設（買い物・イベント支出の自動連動＋電気代・水道代などの単独レコード直接追加＋費目別集計）\n・フォーム大カテゴリーに「イベント」を新設し、アプリ起点のGoogleカレンダー登録と外部環境・天気フィールドを追加'
-  },
-  {
-    id: 'sys-v4.7',
-    version: 'v4.7',
-    date: '2026-12-14',
-    type: '機能追加',
-    isSystem: true,
-    note: '・大カテゴリータブ切り替えレイアウト、自動計算フィールド、体重・目覚め(awaking)・途中覚醒フィールド、および「更新履歴（Changelog）」テーブルを実装'
-  },
-  {
-    id: 'sys-v4.5',
-    version: 'v4.5',
-    date: '2026-12-13',
-    type: '不具合修正',
-    isSystem: true,
-    note: '・JavaScript文字列内の改行構文エラー（SyntaxError）を修正し、栄養バランス自動判定・間食欄・ステッパー・買い物階層ポータルを統合'
-  },
-  {
-    id: 'sys-v4.0',
-    version: 'v4.0',
-    date: '2026-12-12',
-    type: '機能追加',
-    isSystem: true,
-    note: '・FileMaker準拠のリレーショナル構造で初期構築（音声一括振り分け、栄養判定、歩数記録なし切替、リスト期間絞り込み）'
-  }
-];
-
-let db = {};
-let kakeiboDirect = [];
-let userChangelogs = [];
-let currentPeriod = 'all';
-let kbPeriod = 'month';
-let currentCategory = 'body';
-let stepsNoRecord = false;
-let choiceState = {
-  weather: '', midWake: '',
-  sleepQuality: '', morningMood: '', morningCondition: '',
-  radioTaiso: '', cafeRecan: '', englishApp: '', dailyTask: '',
-  bfType: '自炊', lnType: '自炊', snType: '自炊', dnType: '自炊'
-};
-let todoItems = [];
-let eventItems = [];
-let tradeSessions = [];
-let shoppingCategories = [];
-
-const TRADE_TIME_SLOTS = [
-  '9時〜10時（寄り付き）',
-  '10時〜11時',
-  '11時〜12時',
-  '12時〜13時',
-  '13時〜14時',
-  '14時〜15時（大引け）',
-  '16時〜21時（欧州時間）',
-  '21時〜24時（NY時間）',
-  '深夜・その他'
-];
-const TRADE_STYLES = ['秒スキャ', 'デイトレ標準', 'スイング'];
-const TRADE_SYMBOLS = ['日経225ミニ', '日経225マイクロ', 'USD/JPY', '日本株現物', 'その他'];
-const TRADE_SIDES = ['買い', '売り', '両方'];
-const TRADE_RESULTS = ['勝ち', '負け', '引分'];
-
-const SHOP_CATEGORIES = ['食料品', '日用品', '衣類', '書籍・学習', '趣味・IT機材', '交際・外食', 'その他'];
-const EVENT_TYPES = ['会食・飲み会', '打ち合わせ', 'ライブ・鑑賞', 'レジャー・旅行', 'その他'];
-const EVENT_EXP_CATS = ['接待交際費', '外食・カフェ', '趣味・娯楽', '交通・旅費', '支出なし'];
-
-const MEAL_CHIPS = {
-  bf: ['納豆', '豆腐味噌汁', '無糖ヨーグルト', 'バナナ', 'りんご', 'ライ麦パン', 'オートミール', '卵', 'デカフェ'],
-  ln: ['おにぎり', '鶏むね肉', 'ブロッコリー', 'トマト', 'トマトジュース', 'ライ麦パン', 'サラダ', '豆腐'],
-  sn: ['カシューナッツ', '無糖ヨーグルト', 'りんご', 'バナナ', 'きび砂糖あんこ', 'デカフェ', '黒糖'],
-  dn: ['豚ロース生姜焼き', 'ブロッコリー', 'もずく酢', '納豆', '豆腐', '味噌汁', '鶏野菜シチュー', 'おにぎり']
-};
-
-function init() {
-  populateTimeSelects();
-  buildMealChips();
-
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    try { db = JSON.parse(saved); } catch(e) { db = {}; }
-  }
-
-  const savedKb = localStorage.getItem(KAKEIBO_KEY);
-  if (savedKb) {
-    try {
-      const pKb = JSON.parse(savedKb);
-      if (Array.isArray(pKb)) kakeiboDirect = pKb;
-    } catch(e) { kakeiboDirect = []; }
-  }
-
-  const savedCl = localStorage.getItem(CHANGELOG_KEY);
-  if (savedCl) {
-    try {
-      const parsedCl = JSON.parse(savedCl);
-      if (Array.isArray(parsedCl)) userChangelogs = parsedCl;
-    } catch(e) { userChangelogs = []; }
-  }
-
-  let migratedCount = 0;
-  const checkedKeys = new Set([STORAGE_KEY, KAKEIBO_KEY, CHANGELOG_KEY]);
-
-  const tryImportKey = (k) => {
-    if (!k || checkedKeys.has(k)) return;
-    checkedKeys.add(k);
-    try {
-      const raw = localStorage.getItem(k);
-      if (!raw || !raw.startsWith('{')) return;
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') {
-        Object.keys(parsed).forEach(dk => {
-          if (/^\d{4}-\d{2}-\d{2}$/.test(dk) && !db[dk]) {
-            db[dk] = normalizeLegacyRecord(parsed[dk]);
-            migratedCount++;
-          }
-        });
-      }
-    } catch(e) {}
-  };
-
-  LEGACY_KEYS.forEach(tryImportKey);
-  for (let i = 0; i < localStorage.length; i++) {
-    tryImportKey(localStorage.key(i));
-  }
-
-  const todayStr = getTodayStr();
-  if (Object.keys(db).length === 0) {
-    db[todayStr] = createEmptyRecord(todayStr);
-  }
-  saveDB();
-  document.getElementById('currentDate').value = todayStr;
-  document.getElementById('kbDate').value = todayStr;
-  document.getElementById('clDate').value = todayStr;
-  loadRecord(todayStr);
-
-  if (migratedCount > 0) {
-    document.getElementById('saveStatus').textContent = `● 旧データ ${migratedCount}件を統合しました`;
-  }
-}
+// 初期化
+window.addEventListener('DOMContentLoaded', () => {
+  loadAllStorage();
+  const today = getTodayStr();
+  document.getElementById('recDate').value = today;
+  document.getElementById('summaryMonth').value = today.slice(0, 7);
+  loadRecordByDate(today);
+  updateRecordCount();
+});
 
 function getTodayStr() {
   const d = new Date();
@@ -1101,1802 +915,819 @@ function getTodayStr() {
   return `${y}-${m}-${day}`;
 }
 
-function populateTimeSelects() {
-  const wakeSel = document.getElementById('wakeTime');
-  const awakingSel = document.getElementById('awakingTime');
-  const sleepSel = document.getElementById('sleepTime');
-  const opts = ['<option value="">選択</option>'];
-  for (let h = 0; h < 24; h++) {
-    for (let m of ['00', '30']) {
-      const t = `${String(h).padStart(2,'0')}:${m}`;
-      opts.push(`<option value="${t}">${t}</option>`);
-    }
-  }
-  const html = opts.join('');
-  wakeSel.innerHTML = html;
-  awakingSel.innerHTML = html;
-  sleepSel.innerHTML = html;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
 }
 
-function buildMealChips() {
-  ['bf', 'ln', 'sn', 'dn'].forEach(code => {
-    const bar = document.getElementById('chips-' + code);
-    if (!bar) return;
-    bar.innerHTML = MEAL_CHIPS[code].map(item =>
-      `<button type="button" class="food-chip" onclick="appendMealChip('${code}', '${item}')">＋${item}</button>`
-    ).join('');
-  });
-}
-
-function appendMealChip(code, item) {
-  const ta = document.getElementById(code + 'Content');
-  if (!ta) return;
-  const cur = ta.value.trim();
-  ta.value = cur ? `${cur}、${item}` : item;
-  evaluateNutrition();
-  saveCurrentRecord();
-}
-
-function switchCategory(cat) {
-  currentCategory = cat;
-  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
-  const activeBtn = document.getElementById('catbtn-' + cat);
-  if (activeBtn) activeBtn.classList.add('active');
-
-  const panels = ['body', 'habit', 'meal', 'event', 'life'];
-  panels.forEach(p => {
-    const el = document.getElementById('panel-' + p);
-    if (!el) return;
-    if (cat === 'all' || cat === p) el.classList.add('active');
-    else el.classList.remove('active');
-  });
-}
-
-function createEmptyRecord(dateStr) {
-  return {
-    date: dateStr,
-    weather: '', envMemo: '',
-    wakeTime: '', awakingTime: '', sleepTime: '',
-    midWake: '', weight: '',
-    sleepQuality: '', morningMood: '', morningCondition: '',
-    bowelCount: 0, bowelState: '',
-    radioTaiso: '', cafeRecan: '',
-    pushups: 0, situps: 0,
-    steps: 0, stepsNoRecord: false,
-    englishApp: '', dailyTask: '',
-    todoItems: [],
-    taskContent: '',
-    bfTime: '', bfContent: '', bfType: '自炊',
-    lnTime: '', lnContent: '', lnType: '自炊',
-    snTime: '', snContent: '', snType: '自炊',
-    dnTime: '', dnContent: '', dnType: '自炊',
-    events: [],
-    tradeSessions: [],
-    shoppingCategories: [],
-    generalMemo: ''
-  };
-}
-
-function normalizeLegacyRecord(rec) {
-  const base = createEmptyRecord(rec.date || getTodayStr());
-  const merged = Object.assign({}, base, rec);
-
-  if (!merged.bfContent && rec.mealBreakfast) merged.bfContent = rec.mealBreakfast;
-  if (!merged.lnContent && rec.mealLunch) merged.lnContent = rec.mealLunch;
-  if (!merged.snContent && rec.mealSnack) merged.snContent = rec.mealSnack;
-  if (!merged.dnContent && rec.mealDinner) merged.dnContent = rec.mealDinner;
-  if (!merged.taskContent && rec.dailyTasks) merged.taskContent = rec.dailyTasks;
-  if (!merged.generalMemo && rec.diaryNote) merged.generalMemo = rec.diaryNote;
-  if (!Array.isArray(merged.todoItems)) merged.todoItems = [];
-  if (!Array.isArray(merged.events)) merged.events = [];
-  if (!Array.isArray(merged.tradeSessions)) merged.tradeSessions = [];
-
-  merged.tradeSessions = merged.tradeSessions.map(s => Object.assign({
-    slot: '9時〜10時（寄り付き）',
-    style: '秒スキャ',
-    symbol: '日経225ミニ',
-    customSymbol: '',
-    count: 1,
-    wins: '',
-    losses: '',
-    side: '',
-    result: '',
-    pnl: '',
-    note: ''
-  }, s));
-
-  if (merged.tradeSessions.length === 0) {
-    const hasLegacyTrade = (Number(rec.tradeCount) > 0) || Boolean(rec.tradeSide) || Boolean(rec.tradeResult)
-      || (rec.tradePnL !== '' && rec.tradePnL !== null && rec.tradePnL !== undefined) || Boolean(rec.tradeMemo);
-    if (hasLegacyTrade) {
-      let slotLabel = '9時〜10時（寄り付き）';
-      if (Array.isArray(rec.tradeSlots) && rec.tradeSlots.length > 0) {
-        const firstSlot = rec.tradeSlots[0];
-        const matched = TRADE_TIME_SLOTS.find(ts => ts.startsWith(firstSlot.slice(0, 4)));
-        slotLabel = matched || '深夜・その他';
+// ストレージ読み込み＆旧データ互換マイグレーション
+function loadAllStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        parsed.forEach(item => { if (item.date) allRecords[item.date] = migrateRecord(item); });
+      } else if (typeof parsed === 'object' && parsed !== null) {
+        Object.keys(parsed).forEach(k => {
+          allRecords[k] = migrateRecord(parsed[k]);
+        });
       }
-      merged.tradeSessions.push({
-        slot: slotLabel,
-        style: 'デイトレ標準',
-        symbol: '日経225ミニ',
-        customSymbol: '',
-        count: Number(rec.tradeCount) || 1,
-        wins: '',
-        losses: '',
-        side: rec.tradeSide || '',
-        result: rec.tradeResult || '',
-        pnl: (rec.tradePnL !== '' && rec.tradePnL !== null && rec.tradePnL !== undefined) ? Number(rec.tradePnL) : '',
-        note: rec.tradeMemo || ''
+    }
+  } catch (e) {
+    console.error('Storage load error:', e);
+  }
+}
+
+// v4.7〜v5.2の単一お通じデータをv5.3の複数回明細配列(bowelLogs)へ自動変換
+function migrateRecord(rec) {
+  if (!rec) return rec;
+  if (!Array.isArray(rec.bowelLogs)) {
+    rec.bowelLogs = [];
+    // 旧形式プロパティがある場合は1回目の記録として引き継ぎ
+    const oldStatus = rec.bowelStatus || (rec.sleep && rec.sleep.bowelStatus) || '';
+    const oldTime = rec.bowelTime || (rec.sleep && rec.sleep.bowelTime) || '';
+    const oldNote = rec.bowelNote || (rec.sleep && rec.sleep.bowelNote) || '';
+    const oldCount = Number(rec.bowelCount || (rec.sleep && rec.sleep.bowelCount) || 0);
+    if (oldStatus || oldTime || oldNote || oldCount > 0) {
+      rec.bowelLogs.push({
+        time: oldTime || '',
+        status: oldStatus || '普通便',
+        note: oldNote || (oldCount > 1 ? `旧記録(${oldCount}回)` : '')
       });
     }
   }
-
-  if ((!Array.isArray(merged.shoppingCategories) || merged.shoppingCategories.length === 0) && Array.isArray(rec.shopping) && rec.shopping.length > 0) {
-    const map = {};
-    rec.shopping.forEach(row => {
-      const cat = row.category || '食料品';
-      const key = `${cat}__${row.channel || '実店舗'}__${row.store || ''}`;
-      if (!map[key]) {
-        map[key] = {
-          category: cat,
-          channel: row.channel || '実店舗',
-          store: row.store || '',
-          items: []
-        };
-      }
-      map[key].items.push({
-        name: row.item || row.name || (row.store ? `${row.store}購入品` : '購入品'),
-        price: Number(row.amount ?? row.price) || 0
-      });
-    });
-    merged.shoppingCategories = Object.values(map);
-  }
-  return merged;
+  return rec;
 }
 
-function stepNumber(fieldId, delta) {
-  const el = document.getElementById(fieldId);
-  if (!el) return;
-  let val = Number(el.value) || 0;
-  val = Math.max(0, val + delta);
-  el.value = val;
-  saveCurrentRecord();
+function saveAllStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(allRecords));
+  updateRecordCount();
 }
 
-function applyStepsUI(isNoRec) {
-  stepsNoRecord = !!isNoRec;
-  const inp = document.getElementById('steps');
-  const btn = document.getElementById('stepsNoRecordBtn');
-  if (stepsNoRecord) {
-    inp.disabled = true;
-    inp.value = '';
-    inp.placeholder = '記録なし';
-    btn.classList.add('active');
-  } else {
-    inp.disabled = false;
-    inp.placeholder = '0';
-    btn.classList.remove('active');
-  }
+function updateRecordCount() {
+  const count = Object.keys(allRecords).length;
+  document.getElementById('recordCountBadge').textContent = `${count}日分`;
 }
 
-function toggleStepsNoRecord() {
-  applyStepsUI(!stepsNoRecord);
-  if (!stepsNoRecord) {
-    document.getElementById('steps').value = 0;
-  }
-  saveCurrentRecord();
-}
-
-function loadRecord(dateStr) {
-  if (!dateStr) return;
-  clearAutoHighlights();
-  const rec = db[dateStr] ? normalizeLegacyRecord(db[dateStr]) : createEmptyRecord(dateStr);
-
-  document.getElementById('envMemo').value = rec.envMemo || '';
-  document.getElementById('wakeTime').value = rec.wakeTime || '';
-  document.getElementById('awakingTime').value = rec.awakingTime || '';
-  document.getElementById('sleepTime').value = rec.sleepTime || '';
-  document.getElementById('weight').value = (rec.weight !== undefined && rec.weight !== null && rec.weight !== '') ? rec.weight : '';
-  document.getElementById('bowelCount').value = rec.bowelCount ?? 0;
-  document.getElementById('bowelState').value = rec.bowelState || '';
-  document.getElementById('pushups').value = rec.pushups ?? 0;
-  document.getElementById('situps').value = rec.situps ?? 0;
-
-  applyStepsUI(rec.stepsNoRecord);
-  if (!rec.stepsNoRecord) {
-    document.getElementById('steps').value = rec.steps ?? 0;
-  }
-
-  document.getElementById('taskContent').value = rec.taskContent || '';
-
-  document.getElementById('bfTime').value = rec.bfTime || '';
-  document.getElementById('bfContent').value = rec.bfContent || '';
-  document.getElementById('lnTime').value = rec.lnTime || '';
-  document.getElementById('lnContent').value = rec.lnContent || '';
-  document.getElementById('snTime').value = rec.snTime || '';
-  document.getElementById('snContent').value = rec.snContent || '';
-  document.getElementById('dnTime').value = rec.dnTime || '';
-  document.getElementById('dnContent').value = rec.dnContent || '';
-  document.getElementById('generalMemo').value = rec.generalMemo || '';
-
-  const fields = ['weather','midWake','sleepQuality','morningMood','morningCondition','radioTaiso','cafeRecan','englishApp','dailyTask','bfType','lnType','snType','dnType'];
-  fields.forEach(f => {
-    const defaultVal = (f.endsWith('Type')) ? '自炊' : '';
-    choiceState[f] = rec[f] || defaultVal;
-    const grp = document.querySelector(`.btn-group[data-field="${f}"]`);
-    if (grp) {
-      grp.querySelectorAll('.choice-btn').forEach(btn => {
-        btn.classList.remove('selected', 'selected-green', 'selected-red');
-        const txt = btn.textContent.trim();
-        const isMatch = txt.endsWith(choiceState[f]) && choiceState[f] !== ''
-          || (f === 'snType' && choiceState[f] === '自炊' && txt === '自宅');
-        if (isMatch) {
-          if (['実施','行った','完了','なし','晴れ'].includes(choiceState[f])) {
-            btn.classList.add('selected-green');
-          } else if (['あり','猛暑','台風・荒天'].includes(choiceState[f])) {
-            btn.classList.add('selected-red');
-          } else {
-            btn.classList.add('selected');
-          }
-        }
-      });
-    }
+// 上段メインビュー切り替え
+function switchMainView(viewName) {
+  document.querySelectorAll('.main-nav button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === viewName);
   });
+  document.querySelectorAll('.view-section').forEach(sec => {
+    sec.classList.toggle('active', sec.id === `view-${viewName}`);
+  });
+  const isForm = viewName === 'form';
+  document.getElementById('browserTabsWrap').style.display = isForm ? 'block' : 'none';
+  document.getElementById('bottomSaveBar').style.display = isForm ? 'flex' : 'none';
 
-  todoItems = JSON.parse(JSON.stringify(rec.todoItems || []));
-  eventItems = JSON.parse(JSON.stringify(rec.events || []));
-  tradeSessions = JSON.parse(JSON.stringify(rec.tradeSessions || []));
-  shoppingCategories = JSON.parse(JSON.stringify(rec.shoppingCategories || []));
+  if (viewName === 'list') renderList();
+  if (viewName === 'kakeibo') renderKakeiboAndTrade();
+}
 
-  renderTodoItems();
-  renderEventItems();
-  renderTradeSessions();
-  renderShoppingCategories();
+// 下段ブラウザタブ形式カテゴリー切り替え
+function switchCategory(catName) {
+  document.querySelectorAll('.browser-tab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.cat === catName);
+  });
+  document.querySelectorAll('.cat-panel').forEach(panel => {
+    panel.classList.toggle('active', panel.id === `cat-${catName}`);
+  });
+}
+
+// 指定日のレコードをフォームへ読み込み
+function loadRecordByDate(dateStr) {
+  const rec = allRecords[dateStr];
+  document.getElementById('weather').value = rec?.weather || '';
+
+  // 睡眠・体調
+  const sl = rec?.sleep || {};
+  document.getElementById('bedTime').value = sl.bedTime || '';
+  document.getElementById('wakeTime').value = sl.wakeTime || '';
+  document.getElementById('getUpTime').value = sl.getUpTime || '';
+  document.getElementById('midWake').value = sl.midWake || 'なし';
+  document.getElementById('sleepQuality').value = sl.quality || '良好';
+  document.getElementById('weight').value = sl.weight || '';
+  document.getElementById('bpHigh').value = sl.bpHigh || '';
+  document.getElementById('bpLow').value = sl.bpLow || '';
+  document.getElementById('healthNote').value = sl.note || '';
+
+  // お通じ複数回明細
+  const bowelContainer = document.getElementById('bowelList');
+  bowelContainer.innerHTML = '';
+  const bLogs = rec?.bowelLogs || [];
+  bLogs.forEach(item => addBowelRow(item));
+  updateBowelCountLabel();
+
+  // 食事
+  const ml = rec?.meals || {};
+  document.getElementById('breakfast').value = ml.breakfast || '';
+  document.getElementById('breakfastTime').value = ml.breakfastTime || '';
+  document.getElementById('lunch').value = ml.lunch || '';
+  document.getElementById('lunchTime').value = ml.lunchTime || '';
+  document.getElementById('dinner').value = ml.dinner || '';
+  document.getElementById('dinnerTime').value = ml.dinnerTime || '';
+  document.getElementById('snack').value = ml.snack || '';
   evaluateNutrition();
-  updateSleepCalc();
+
+  // 運動・習慣
+  const hb = rec?.habits || {};
+  document.getElementById('hbRadio').checked = !!hb.radio;
+  document.getElementById('hbPushup').checked = !!hb.pushup;
+  document.getElementById('hbSitup').checked = !!hb.situp;
+  document.getElementById('hbWalk').checked = !!hb.walk;
+  document.getElementById('hbEnglish').checked = !!hb.english;
+  document.getElementById('hbGuitar').checked = !!hb.guitar;
+  document.getElementById('steps').value = hb.steps || '';
+  document.getElementById('studyMemo').value = hb.studyMemo || '';
+
+  // トレード明細
+  const trContainer = document.getElementById('tradeList');
+  trContainer.innerHTML = '';
+  (rec?.trades || []).forEach(tr => addTradeRow(tr));
+  updateDayTradeSummary();
+
+  // 支出明細
+  const exContainer = document.getElementById('expenseList');
+  exContainer.innerHTML = '';
+  (rec?.expenses || []).forEach(ex => addExpenseRow(ex));
+  updateDayExpenseSummary();
+
+  // 日記・予定
+  const mm = rec?.memo || {};
+  document.getElementById('categoryTag').value = mm.categoryTag || '日常・ライフログ';
+  document.getElementById('diaryText').value = mm.diaryText || '';
+  document.getElementById('nextTask').value = mm.nextTask || '';
 }
 
-function selectChoice(field, val, btnEl, tone = null) {
-  const grp = btnEl.parentElement;
-  const already = (choiceState[field] === val && !field.endsWith('Type'));
-  grp.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected', 'selected-green', 'selected-red'));
-  if (already) {
-    choiceState[field] = '';
-  } else {
-    choiceState[field] = val;
-    if (tone === 'green' || tone === true) btnEl.classList.add('selected-green');
-    else if (tone === 'red') btnEl.classList.add('selected-red');
-    else btnEl.classList.add('selected');
-  }
-  saveCurrentRecord();
-}
-
-function saveCurrentRecord() {
-  const dateStr = document.getElementById('currentDate').value;
-  if (!dateStr) return;
-
-  const weightRaw = document.getElementById('weight').value;
-  const weightVal = weightRaw === '' ? '' : Number(weightRaw);
-
-  db[dateStr] = {
-    date: dateStr,
-    weather: choiceState.weather,
-    envMemo: document.getElementById('envMemo').value,
-    wakeTime: document.getElementById('wakeTime').value,
-    awakingTime: document.getElementById('awakingTime').value,
-    sleepTime: document.getElementById('sleepTime').value,
-    midWake: choiceState.midWake,
-    weight: weightVal,
-    sleepQuality: choiceState.sleepQuality,
-    morningMood: choiceState.morningMood,
-    morningCondition: choiceState.morningCondition,
-    bowelCount: Number(document.getElementById('bowelCount').value) || 0,
-    bowelState: document.getElementById('bowelState').value,
-    radioTaiso: choiceState.radioTaiso,
-    cafeRecan: choiceState.cafeRecan,
-    pushups: Number(document.getElementById('pushups').value) || 0,
-    situps: Number(document.getElementById('situps').value) || 0,
-    steps: stepsNoRecord ? null : (Number(document.getElementById('steps').value) || 0),
-    stepsNoRecord: stepsNoRecord,
-    englishApp: choiceState.englishApp,
-    dailyTask: choiceState.dailyTask,
-    todoItems: todoItems,
-    taskContent: document.getElementById('taskContent').value,
-    bfTime: document.getElementById('bfTime').value,
-    bfContent: document.getElementById('bfContent').value,
-    bfType: choiceState.bfType || '自炊',
-    lnTime: document.getElementById('lnTime').value,
-    lnContent: document.getElementById('lnContent').value,
-    lnType: choiceState.lnType || '自炊',
-    snTime: document.getElementById('snTime').value,
-    snContent: document.getElementById('snContent').value,
-    snType: choiceState.snType || '自炊',
-    dnTime: document.getElementById('dnTime').value,
-    dnContent: document.getElementById('dnContent').value,
-    dnType: choiceState.dnType || '自炊',
-    events: eventItems,
-    tradeSessions: tradeSessions,
-    shoppingCategories: shoppingCategories,
-    generalMemo: document.getElementById('generalMemo').value
-  };
-  saveDB();
-}
-
-function saveDB() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-  const st = document.getElementById('saveStatus');
-  st.textContent = '● 保存完了 (' + new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) + ')';
-}
-
-function saveKakeiboDirect() {
-  localStorage.setItem(KAKEIBO_KEY, JSON.stringify(kakeiboDirect));
-}
-
-function saveChangelogs() {
-  localStorage.setItem(CHANGELOG_KEY, JSON.stringify(userChangelogs));
-}
-
-function changeDate(delta) {
-  const cur = document.getElementById('currentDate').value || getTodayStr();
-  const d = new Date(cur + 'T00:00:00');
-  d.setDate(d.getDate() + delta);
-  const next = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  document.getElementById('currentDate').value = next;
-  loadRecord(next);
-}
-
-function goToday() {
-  const t = getTodayStr();
-  document.getElementById('currentDate').value = t;
-  loadRecord(t);
-}
-
-/* ===== Calculated Fields ===== */
-function diffHoursStr(startHHMM, endHHMM) {
-  if (!startHHMM || !endHHMM) return null;
-  const [sh, sm] = startHHMM.split(':').map(Number);
-  const [eh, em] = endHHMM.split(':').map(Number);
-  let sMin = sh * 60 + sm;
-  let eMin = eh * 60 + em;
-  if (eMin <= sMin) eMin += 24 * 60;
-  const diff = eMin - sMin;
-  const h = Math.floor(diff / 60);
-  const m = diff % 60;
-  return m > 0 ? `${h}時間${m}分` : `${h}時間`;
-}
-
-function updateSleepCalc() {
-  const slp = document.getElementById('sleepTime').value;
-  const awk = document.getElementById('awakingTime').value;
-  const wak = document.getElementById('wakeTime').value;
-  const el = document.getElementById('sleepDurationCalc');
-  if (!slp || (!awk && !wak)) {
-    el.textContent = '--';
-    return;
-  }
-  const dAwk = diffHoursStr(slp, awk);
-  const dWak = diffHoursStr(slp, wak);
-  if (dAwk && dWak) {
-    el.textContent = `目覚めまで ${dAwk} ／ 起床まで ${dWak}`;
-  } else if (dAwk) {
-    el.textContent = `目覚めまで ${dAwk}`;
-  } else {
-    el.textContent = `起床まで ${dWak}`;
-  }
-}
-
-/* ===== Trade Session Portal (v5.2 with Wins/Losses Record) ===== */
-function addTradeSession(prefill = null) {
-  tradeSessions.push(prefill || {
-    slot: '9時〜10時（寄り付き）',
-    style: '秒スキャ',
-    symbol: '日経225ミニ',
-    customSymbol: '',
-    count: 1,
-    wins: '',
-    losses: '',
-    side: '買い',
-    result: '',
-    pnl: '',
-    note: ''
-  });
-  renderTradeSessions();
-  saveCurrentRecord();
-}
-
-function removeTradeSession(idx) {
-  tradeSessions.splice(idx, 1);
-  renderTradeSessions();
-  saveCurrentRecord();
-}
-
-function updateTradeSession(idx, key, val) {
-  tradeSessions[idx][key] = val;
-  renderTradeSessions();
-  saveCurrentRecord();
-}
-
-function updateSessionWL(idx, key, rawVal) {
-  const numVal = rawVal === '' ? '' : Math.max(0, Number(rawVal) || 0);
-  tradeSessions[idx][key] = numVal;
-  const w = Number(tradeSessions[idx].wins) || 0;
-  const l = Number(tradeSessions[idx].losses) || 0;
-  if (w > 0 || l > 0) {
-    if ((Number(tradeSessions[idx].count) || 0) < (w + l)) {
-      tradeSessions[idx].count = w + l;
-    }
-    if (!tradeSessions[idx].result) {
-      if (w > l) tradeSessions[idx].result = '勝ち';
-      else if (l > w) tradeSessions[idx].result = '負け';
-      else tradeSessions[idx].result = '引分';
-    }
-  }
-  renderTradeSessions();
-  saveCurrentRecord();
-}
-
-function stepTradeSessionCount(idx, delta) {
-  const cur = Number(tradeSessions[idx].count) || 0;
-  tradeSessions[idx].count = Math.max(1, cur + delta);
-  renderTradeSessions();
-  saveCurrentRecord();
-}
-
-function getRecordTradeStats(rec) {
-  let totalCount = 0;
-  let totalPnL = 0;
-  let hasPnL = false;
-  let sessionWins = 0;
-  let sessionJudged = 0;
-  let totalWins = 0;
-  let totalLosses = 0;
-  const sessions = Array.isArray(rec.tradeSessions) ? rec.tradeSessions : [];
-  sessions.forEach(s => {
-    totalCount += Number(s.count) || 0;
-    totalWins += Number(s.wins) || 0;
-    totalLosses += Number(s.losses) || 0;
-    if (s.pnl !== '' && s.pnl !== null && s.pnl !== undefined && !isNaN(Number(s.pnl))) {
-      totalPnL += Number(s.pnl);
-      hasPnL = true;
-    }
-    if (s.result === '勝ち') { sessionWins++; sessionJudged++; }
-    else if (s.result === '負け') { sessionJudged++; }
-  });
-  return { sessionCount: sessions.length, totalCount, totalPnL, hasPnL, sessionWins, sessionJudged, totalWins, totalLosses };
-}
-
-function renderTradeSessions() {
-  const container = document.getElementById('tradeSessionsContainer');
-  if (tradeSessions.length === 0) {
-    container.innerHTML = '<div style="text-align:center; padding:12px; color:#64748b; font-size:13px;">トレードセッション記録はありません（「＋ トレードセッション（一塊）を追加」で登録）</div>';
-  } else {
-    container.innerHTML = tradeSessions.map((s, idx) => {
-      const slotOpts = TRADE_TIME_SLOTS.map(t => `<option value="${t}" ${s.slot === t ? 'selected' : ''}>${t}</option>`).join('');
-      const styleOpts = TRADE_STYLES.map(st => `<option value="${st}" ${s.style === st ? 'selected' : ''}>${st}</option>`).join('');
-      const symOpts = TRADE_SYMBOLS.map(sym => `<option value="${sym}" ${s.symbol === sym ? 'selected' : ''}>${sym}</option>`).join('');
-      const sideOpts = ['<option value="">選択</option>'].concat(
-        TRADE_SIDES.map(sd => `<option value="${sd}" ${s.side === sd ? 'selected' : ''}>${sd}</option>`)
-      ).join('');
-      const resOpts = ['<option value="">未判定</option>'].concat(
-        TRADE_RESULTS.map(r => `<option value="${r}" ${s.result === r ? 'selected' : ''}>${r}</option>`)
-      ).join('');
-
-      const resPillClass = s.result === '勝ち' ? 'pill win' : (s.result === '負け' ? 'pill lose' : 'pill');
-      const resPill = s.result ? `<span class="${resPillClass}">${escapeHtml(s.result)}</span>` : '';
-
-      const hasWL = (s.wins !== '' && s.wins !== null && s.wins !== undefined) || (s.losses !== '' && s.losses !== null && s.losses !== undefined);
-      const wlPill = hasWL ? `<span class="pill record">${Number(s.wins)||0}勝${Number(s.losses)||0}敗</span>` : '';
-
-      const customInput = (s.symbol === '日本株現物' || s.symbol === 'その他')
-        ? `<div class="field-group" style="padding:0; margin-bottom:8px;"><label class="field-label">銘柄名・通貨ペア詳細</label><input type="text" placeholder="例：大成建設、EUR/USD" value="${escapeHtml(s.customSymbol || '')}" oninput="tradeSessions[${idx}].customSymbol=this.value; saveCurrentRecord();"></div>`
-        : '';
-
-      return `
-        <div class="session-card">
-          <div class="session-head">
-            <div class="session-num">
-              <span>セッション #${idx + 1}</span>
-              <span class="pill">${escapeHtml(s.style || '未選択')}</span>
-              ${wlPill}
-              ${resPill}
-            </div>
-            <button type="button" class="btn-del" onclick="removeTradeSession(${idx})">削除</button>
-          </div>
-
-          <div class="grid-3">
-            <div class="field-group" style="padding:0; margin-bottom:8px;">
-              <label class="field-label">時間帯・セッション</label>
-              <select onchange="updateTradeSession(${idx}, 'slot', this.value)">${slotOpts}</select>
-            </div>
-
-            <div class="field-group" style="padding:0; margin-bottom:8px;">
-              <label class="field-label">トレードスタイル</label>
-              <select onchange="updateTradeSession(${idx}, 'style', this.value)">${styleOpts}</select>
-            </div>
-
-            <div class="field-group" style="padding:0; margin-bottom:8px;">
-              <label class="field-label">対象銘柄・商品</label>
-              <select onchange="updateTradeSession(${idx}, 'symbol', this.value)">${symOpts}</select>
-            </div>
-          </div>
-
-          ${customInput}
-
-          <div class="grid-3">
-            <div class="field-group" style="padding:0; margin-bottom:8px;">
-              <label class="field-label">この塊の回数</label>
-              <div class="stepper">
-                <button type="button" class="stepper-btn" onclick="stepTradeSessionCount(${idx}, -1)">－</button>
-                <input type="number" min="1" value="${s.count || 1}" onchange="updateTradeSession(${idx}, 'count', Number(this.value)||1)">
-                <button type="button" class="stepper-btn plus" onclick="stepTradeSessionCount(${idx}, 1)">＋</button>
-              </div>
-            </div>
-
-            <div class="field-group" style="padding:0; margin-bottom:8px;">
-              <label class="field-label">勝敗内訳（何勝何敗）</label>
-              <div class="wl-box">
-                <div class="wl-unit">
-                  <input type="number" min="0" placeholder="0" value="${s.wins !== '' && s.wins !== null ? s.wins : ''}" onchange="updateSessionWL(${idx}, 'wins', this.value)">
-                  <span>勝</span>
-                </div>
-                <div class="wl-unit">
-                  <input type="number" min="0" placeholder="0" value="${s.losses !== '' && s.losses !== null ? s.losses : ''}" onchange="updateSessionWL(${idx}, 'losses', this.value)">
-                  <span>敗</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="field-group" style="padding:0; margin-bottom:8px;">
-              <label class="field-label">売買方向</label>
-              <select onchange="updateTradeSession(${idx}, 'side', this.value)">${sideOpts}</select>
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div class="field-group" style="padding:0; margin-bottom:8px;">
-              <label class="field-label">この塊の総合勝敗</label>
-              <select onchange="updateTradeSession(${idx}, 'result', this.value)">${resOpts}</select>
-            </div>
-
-            <div class="field-group" style="padding:0; margin-bottom:8px;">
-              <label class="field-label">この塊の損益 (円)</label>
-              <input type="number" step="1" placeholder="例: 12000 または -8000" value="${s.pnl !== '' && s.pnl !== null ? s.pnl : ''}" oninput="tradeSessions[${idx}].pnl = (this.value === '' ? '' : Number(this.value)); updateTradeSummaryOnly(); saveCurrentRecord();">
-            </div>
-          </div>
-
-          <div class="field-group" style="padding:0; margin-bottom:0;">
-            <label class="field-label">何をどうやったか（根拠・手法・振り返り）</label>
-            <textarea class="field-text" placeholder="例：板の動きを見て即時決済 / 利確・損切り注文を入れてホールド" oninput="tradeSessions[${idx}].note = this.value; saveCurrentRecord();">${escapeHtml(s.note || '')}</textarea>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-  updateTradeSummaryOnly();
-}
-
-function updateTradeSummaryOnly() {
-  const st = getRecordTradeStats({ tradeSessions });
-  document.getElementById('sumTradeSessions').textContent = `${st.sessionCount}枠 / ${st.totalCount}回`;
-
-  const pnlEl = document.getElementById('dailyTradePnLCalc');
-  pnlEl.textContent = `${st.totalPnL > 0 ? '+' : ''}${st.totalPnL.toLocaleString()} 円`;
-  pnlEl.style.color = st.totalPnL > 0 ? '#16a34a' : (st.totalPnL < 0 ? '#dc2626' : 'var(--primary)');
-
-  const wrEl = document.getElementById('sumTradeWinRate');
-  const wlTotal = st.totalWins + st.totalLosses;
-  if (wlTotal > 0) {
-    wrEl.textContent = `${st.totalWins}勝${st.totalLosses}敗 (${Math.round((st.totalWins / wlTotal) * 100)}%)`;
-  } else if (st.sessionJudged > 0) {
-    wrEl.textContent = `${Math.round((st.sessionWins / st.sessionJudged) * 100)}% (${st.sessionWins}/${st.sessionJudged}枠)`;
-  } else {
-    wrEl.textContent = '--';
-  }
-}
-
-/* ===== Todo / Schedule List (App -> Google Calendar) ===== */
-function addTodoItem(prefill = null) {
-  todoItems.push(prefill || {
-    done: false,
-    time: '',
-    text: ''
-  });
-  renderTodoItems();
-  saveCurrentRecord();
-}
-
-function updateTodoItem(idx, key, val) {
-  todoItems[idx][key] = val;
-  if (key === 'done') renderTodoItems();
-  saveCurrentRecord();
-}
-
-function removeTodoItem(idx) {
-  todoItems.splice(idx, 1);
-  renderTodoItems();
-  saveCurrentRecord();
-}
-
-function renderTodoItems() {
-  const container = document.getElementById('todoListContainer');
-  if (todoItems.length === 0) {
-    container.innerHTML = '<div style="font-size:13px; color:#64748b; padding:4px;">予定・タスクはありません（「＋ 予定・タスク追加」で登録）</div>';
-    return;
-  }
-  container.innerHTML = todoItems.map((item, idx) => `
-    <div class="todo-row ${item.done ? 'done' : ''}">
-      <input type="checkbox" class="todo-chk" ${item.done ? 'checked' : ''} onchange="updateTodoItem(${idx}, 'done', this.checked)">
-      <input type="time" value="${item.time || ''}" onchange="updateTodoItem(${idx}, 'time', this.value)">
-      <input type="text" placeholder="予定・タスク内容" value="${escapeHtml(item.text || '')}" oninput="updateTodoItem(${idx}, 'text', this.value)">
-      <button type="button" class="btn-gcal" onclick="registerTodoToGoogleCalendar(${idx})">📅 カレンダー</button>
-      <button type="button" class="btn-del" onclick="removeTodoItem(${idx})">×</button>
+// ==================== お通じ（排便）複数回明細操作 ====================
+function addBowelRow(data = {}) {
+  const container = document.getElementById('bowelList');
+  const idx = container.children.length + 1;
+  const div = document.createElement('div');
+  div.className = 'detail-item bowel-row';
+  const nowStr = data.time || new Date().toTimeString().slice(0,5);
+  div.innerHTML = `
+    <div class="detail-header">
+      <span class="bowel-idx">${idx}回目のお通じ</span>
+      <button type="button" class="btn-del-row" onclick="removeBowelRow(this)">削除</button>
     </div>
-  `).join('');
-}
-
-function registerTodoToGoogleCalendar(idx) {
-  const item = todoItems[idx];
-  if (!item || !item.text.trim()) {
-    alert('カレンダーに登録する予定・タスク内容を入力してください。');
-    return;
-  }
-  const dateStr = document.getElementById('currentDate').value || getTodayStr();
-  const ymd = dateStr.replace(/-/g, '');
-  let datesParam = '';
-  if (item.time) {
-    const [hh, mm] = item.time.split(':').map(Number);
-    const startStr = `${ymd}T${String(hh).padStart(2,'0')}${String(mm).padStart(2,'0')}00`;
-    const endH = (hh + 1) % 24;
-    const endStr = `${ymd}T${String(endH).padStart(2,'0')}${String(mm).padStart(2,'0')}00`;
-    datesParam = `${startStr}/${endStr}`;
-  } else {
-    const d = new Date(dateStr + 'T00:00:00');
-    d.setDate(d.getDate() + 1);
-    const nextYmd = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
-    datesParam = `${ymd}/${nextYmd}`;
-  }
-  const title = encodeURIComponent(item.text.trim());
-  const details = encodeURIComponent('ライフマネジメント DB から登録');
-  const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${datesParam}&details=${details}`;
-  window.open(url, '_blank');
-}
-
-function carryOverUnfinishedTodos() {
-  const unfinished = todoItems.filter(t => !t.done && t.text.trim());
-  if (unfinished.length === 0) {
-    alert('繰り越す未完了タスクがありません。');
-    return;
-  }
-  const cur = document.getElementById('currentDate').value || getTodayStr();
-  const d = new Date(cur + 'T00:00:00');
-  d.setDate(d.getDate() + 1);
-  const nextDate = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  const nextRec = db[nextDate] ? normalizeLegacyRecord(db[nextDate]) : createEmptyRecord(nextDate);
-  unfinished.forEach(u => {
-    nextRec.todoItems.push({ done: false, time: u.time || '', text: u.text });
-  });
-  db[nextDate] = nextRec;
-  saveDB();
-  alert(`未完了タスク ${unfinished.length}件を翌日（${nextDate}）へ繰り越しました。`);
-}
-
-function exportTodosAsICS() {
-  const valid = todoItems.filter(t => t.text.trim());
-  if (valid.length === 0) {
-    alert('書き出す予定・タスクがありません。');
-    return;
-  }
-  const dateStr = document.getElementById('currentDate').value || getTodayStr();
-  const ymd = dateStr.replace(/-/g, '');
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Toshio LifeManagement DB//JP'
-  ];
-  valid.forEach((t, i) => {
-    lines.push('BEGIN:VEVENT');
-    lines.push(`UID:lifelog-${ymd}-${i}-${Date.now()}@local`);
-    if (t.time) {
-      const [hh, mm] = t.time.split(':').map(Number);
-      const st = `${ymd}T${String(hh).padStart(2,'0')}${String(mm).padStart(2,'0')}00`;
-      const en = `${ymd}T${String((hh+1)%24).padStart(2,'0')}${String(mm).padStart(2,'0')}00`;
-      lines.push(`DTSTART:${st}`);
-      lines.push(`DTEND:${en}`);
-    } else {
-      lines.push(`DTSTART;VALUE=DATE:${ymd}`);
-    }
-    lines.push(`SUMMARY:${t.text.trim()}`);
-    lines.push('END:VEVENT');
-  });
-  lines.push('END:VCALENDAR');
-  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `schedule_${dateStr}.ics`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-/* ===== Event Portal (Social / Dining / Meetings / Expenses) ===== */
-function addEventItem(prefill = null) {
-  eventItems.push(prefill || {
-    eventType: '会食・飲み会',
-    title: '',
-    partnerPlace: '',
-    rating: '楽しい',
-    impression: '',
-    expCategory: '接待交際費',
-    amount: ''
-  });
-  renderEventItems();
-  saveCurrentRecord();
-}
-
-function updateEventItem(idx, key, val) {
-  eventItems[idx][key] = (key === 'amount') ? (val === '' ? '' : Number(val)) : val;
-  updateEventTotal();
-  saveCurrentRecord();
-}
-
-function removeEventItem(idx) {
-  eventItems.splice(idx, 1);
-  renderEventItems();
-  saveCurrentRecord();
-}
-
-function renderEventItems() {
-  const container = document.getElementById('eventsContainer');
-  if (eventItems.length === 0) {
-    container.innerHTML = '<div style="font-size:13px; color:#64748b; padding:6px;">イベント記録はありません（「＋ イベント・会食記録を追加」で登録）</div>';
-    updateEventTotal();
-    return;
-  }
-
-  container.innerHTML = eventItems.map((ev, idx) => {
-    const typeOpts = EVENT_TYPES.map(t => `<option value="${t}" ${ev.eventType===t?'selected':''}>${t}</option>`).join('');
-    const catOpts = EVENT_EXP_CATS.map(c => `<option value="${c}" ${ev.expCategory===c?'selected':''}>${c}</option>`).join('');
-    const rateOpts = ['最高', '楽しい', '普通', '微妙'].map(r => `<option value="${r}" ${ev.rating===r?'selected':''}>評価: ${r}</option>`).join('');
-
-    return `
-      <div class="event-card">
-        <div class="event-header">
-          <select style="width:auto; min-width:125px; font-weight:700; padding:6px 8px; font-size:13px;" onchange="updateEventItem(${idx}, 'eventType', this.value)">
-            ${typeOpts}
-          </select>
-          <select style="width:auto; padding:6px 8px; font-size:13px;" onchange="updateEventItem(${idx}, 'rating', this.value)">
-            ${rateOpts}
-          </select>
-          <div style="flex:1;"></div>
-          <button type="button" class="btn-del" onclick="removeEventItem(${idx})">削除</button>
-        </div>
-        <div class="grid-2" style="margin-bottom:6px;">
-          <input type="text" placeholder="イベント名（例：サックスライブ、会食）" value="${escapeHtml(ev.title || '')}" oninput="updateEventItem(${idx}, 'title', this.value)">
-          <input type="text" placeholder="相手・場所（例：トモダさん・店名）" value="${escapeHtml(ev.partnerPlace || '')}" oninput="updateEventItem(${idx}, 'partnerPlace', this.value)">
-        </div>
-        <div style="margin-bottom:6px;">
-          <input type="text" placeholder="感想・どうだったか（例：非常に楽しかった、新しい企画の話ができた）" value="${escapeHtml(ev.impression || '')}" oninput="updateEventItem(${idx}, 'impression', this.value)">
-        </div>
-        <div class="grid-2">
-          <select style="padding:7px 8px; font-size:13px;" onchange="updateEventItem(${idx}, 'expCategory', this.value)">
-            ${catOpts}
-          </select>
-          <input type="number" placeholder="支出金額(円) ※なければ空欄" value="${ev.amount !== '' && ev.amount !== null ? ev.amount : ''}" oninput="updateEventItem(${idx}, 'amount', this.value)">
-        </div>
+    <div class="grid-2" style="margin-bottom:8px;">
+      <div>
+        <label>時刻</label>
+        <input type="time" class="bw-time" value="${nowStr}">
       </div>
-    `;
-  }).join('');
-
-  updateEventTotal();
-}
-
-function getRecordEventTotal(rec) {
-  let sum = 0;
-  if (Array.isArray(rec.events)) {
-    rec.events.forEach(ev => {
-      if (ev.expCategory !== '支出なし') {
-        sum += (Number(ev.amount) || 0);
-      }
-    });
-  }
-  return sum;
-}
-
-function updateEventTotal() {
-  let sum = 0;
-  eventItems.forEach(ev => {
-    if (ev.expCategory !== '支出なし') {
-      sum += (Number(ev.amount) || 0);
-    }
-  });
-  document.getElementById('eventTotal').textContent = sum.toLocaleString();
-}
-
-/* ===== Hierarchical Shopping Portal (Category > Multiple Items) ===== */
-function addShoppingCategory(prefill = null) {
-  shoppingCategories.push(prefill || {
-    category: '食料品',
-    channel: '実店舗',
-    store: '',
-    items: [{ name: '', price: '' }]
-  });
-  renderShoppingCategories();
-  saveCurrentRecord();
-}
-
-function removeShopCategory(cIdx) {
-  shoppingCategories.splice(cIdx, 1);
-  renderShoppingCategories();
-  saveCurrentRecord();
-}
-
-function updateShopCategoryMeta(cIdx, key, val) {
-  shoppingCategories[cIdx][key] = val;
-  if (key === 'channel') {
-    shoppingCategories[cIdx].store = (val === 'ネットショップ') ? 'アマゾン' : '';
-    renderShoppingCategories();
-  }
-  saveCurrentRecord();
-}
-
-function addShopItem(cIdx) {
-  shoppingCategories[cIdx].items.push({ name: '', price: '' });
-  renderShoppingCategories();
-  saveCurrentRecord();
-}
-
-function removeShopItem(cIdx, iIdx) {
-  shoppingCategories[cIdx].items.splice(iIdx, 1);
-  renderShoppingCategories();
-  saveCurrentRecord();
-}
-
-function updateShopItem(cIdx, iIdx, key, val) {
-  shoppingCategories[cIdx].items[iIdx][key] = (key === 'price') ? (Number(val) || 0) : val;
-  updateShoppingTotal();
-  saveCurrentRecord();
-}
-
-function renderShoppingCategories() {
-  const container = document.getElementById('shoppingCategoriesContainer');
-  if (shoppingCategories.length === 0) {
-    container.innerHTML = '<div style="font-size:13px; color:#64748b; padding:6px;">買い物レコードはありません（「＋ 買い物カテゴリーを追加」で登録）</div>';
-    updateShoppingTotal();
-    return;
-  }
-
-  container.innerHTML = shoppingCategories.map((catObj, cIdx) => {
-    const catOpts = SHOP_CATEGORIES.map(c => `<option value="${c}" ${catObj.category === c ? 'selected' : ''}>${c}</option>`).join('');
-    const storeInput = (catObj.channel === 'ネットショップ')
-      ? `<select style="padding:6px 8px; font-size:13px;" onchange="updateShopCategoryMeta(${cIdx}, 'store', this.value)">
-           <option value="アマゾン" ${catObj.store==='アマゾン'?'selected':''}>アマゾン</option>
-           <option value="メルカリ" ${catObj.store==='メルカリ'?'selected':''}>メルカリ</option>
-           <option value="その他" ${catObj.store==='その他'?'selected':''}>その他</option>
-         </select>`
-      : `<input type="text" style="padding:6px 8px; font-size:13px;" placeholder="店舗名（空欄可）" value="${escapeHtml(catObj.store || '')}" oninput="updateShopCategoryMeta(${cIdx}, 'store', this.value)">`;
-
-    const itemsHtml = (catObj.items || []).map((item, iIdx) => `
-      <div class="shop-item-row">
-        <input type="text" placeholder="商品名（例: 納豆、無糖ヨーグルト）" value="${escapeHtml(item.name || '')}" oninput="updateShopItem(${cIdx}, ${iIdx}, 'name', this.value)">
-        <input type="number" placeholder="金額(円)" value="${item.price || ''}" oninput="updateShopItem(${cIdx}, ${iIdx}, 'price', this.value)">
-        <button type="button" class="btn-del" onclick="removeShopItem(${cIdx}, ${iIdx})">×</button>
+      <div>
+        <label>状態・形状</label>
+        <select class="bw-status">
+          <option value="普通便" ${data.status==='普通便'?'selected':''}>普通便（バナナ状）</option>
+          <option value="快便・理想" ${data.status==='快便・理想'?'selected':''}>快便・理想</option>
+          <option value="硬め・コロコロ" ${data.status==='硬め・コロコロ'?'selected':''}>硬め・コロコロ</option>
+          <option value="軟便" ${data.status==='軟便'?'selected':''}>軟便</option>
+          <option value="下痢・水様" ${data.status==='下痢・水様'?'selected':''}>下痢・水様</option>
+          <option value="残便感あり" ${data.status==='残便感あり'?'selected':''}>残便感あり</option>
+        </select>
       </div>
-    `).join('');
-
-    return `
-      <div class="shop-cat-card">
-        <div class="shop-cat-header">
-          <select style="width:auto; min-width:110px; font-weight:700; padding:6px 8px; font-size:14px;" onchange="updateShopCategoryMeta(${cIdx}, 'category', this.value)">
-            ${catOpts}
-          </select>
-          <select style="width:auto; padding:6px 8px; font-size:13px;" onchange="updateShopCategoryMeta(${cIdx}, 'channel', this.value)">
-            <option value="実店舗" ${(catObj.channel||'実店舗')==='実店舗'?'selected':''}>実店舗</option>
-            <option value="ネットショップ" ${catObj.channel==='ネットショップ'?'selected':''}>ネット</option>
-          </select>
-          <div style="flex:1; min-width:100px;">${storeInput}</div>
-          <button type="button" class="btn-sub-add" onclick="addShopItem(${cIdx})">＋ 商品</button>
-          <button type="button" class="btn-del" onclick="removeShopCategory(${cIdx})">削除</button>
-        </div>
-        <div>${itemsHtml}</div>
-      </div>
-    `;
-  }).join('');
-
-  updateShoppingTotal();
+    </div>
+    <div>
+      <label>量・色・メモ</label>
+      <input type="text" class="bw-note" value="${escapeHtml(data.note || '')}" placeholder="例: 量普通、スッキリ出た">
+    </div>
+  `;
+  container.appendChild(div);
+  updateBowelCountLabel();
 }
 
-function getRecordShoppingTotal(rec) {
-  let sum = 0;
-  if (Array.isArray(rec.shoppingCategories)) {
-    rec.shoppingCategories.forEach(c => {
-      (c.items || []).forEach(i => sum += (Number(i.price) || 0));
-    });
-  } else if (Array.isArray(rec.shopping)) {
-    rec.shopping.forEach(s => sum += (Number(s.amount) || 0));
-  }
-  return sum;
-}
-
-function updateShoppingTotal() {
-  let sum = 0;
-  shoppingCategories.forEach(c => {
-    (c.items || []).forEach(i => sum += (Number(i.price) || 0));
+function removeBowelRow(btn) {
+  btn.closest('.bowel-row').remove();
+  document.querySelectorAll('.bowel-row').forEach((row, i) => {
+    row.querySelector('.bowel-idx').textContent = `${i + 1}回目のお通じ`;
   });
-  document.getElementById('shoppingTotal').textContent = sum.toLocaleString();
+  updateBowelCountLabel();
 }
 
-/* ===== Nutrition Auto Evaluation (v5.2 Expanded Dictionary + Matched Display) ===== */
+function updateBowelCountLabel() {
+  const count = document.querySelectorAll('.bowel-row').length;
+  document.getElementById('bowelCountLabel').textContent = `合計 ${count}回`;
+}
+
+// ==================== トレード明細操作 ====================
+function addTradeRow(data = {}) {
+  const container = document.getElementById('tradeList');
+  const div = document.createElement('div');
+  div.className = 'detail-item trade-row';
+  div.innerHTML = `
+    <div class="detail-header">
+      <span>トレードセッション</span>
+      <button type="button" class="btn-del-row" onclick="this.closest('.trade-row').remove(); updateDayTradeSummary();">削除</button>
+    </div>
+    <div class="grid-3" style="margin-bottom:8px;">
+      <div>
+        <label>スタイル</label>
+        <select class="tr-style">
+          <option value="秒スキャ" ${data.style==='秒スキャ'?'selected':''}>秒スキャ</option>
+          <option value="デイトレ標準" ${data.style==='デイトレ標準'?'selected':''}>デイトレ標準</option>
+          <option value="スイング" ${data.style==='スイング'?'selected':''}>スイング</option>
+        </select>
+      </div>
+      <div>
+        <label>対象銘柄</label>
+        <input type="text" class="tr-symbol" value="${escapeHtml(data.symbol || '日経225ミニ')}" placeholder="225ミニ / USDJPY">
+      </div>
+      <div>
+        <label>売買方向</label>
+        <select class="tr-side">
+          <option value="両建て・混在" ${data.side==='両建て・混在'?'selected':''}>両建て・混在</option>
+          <option value="買い中心" ${data.side==='買い中心'?'selected':''}>買い中心</option>
+          <option value="売り中心" ${data.side==='売り中心'?'selected':''}>売り中心</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-3" style="margin-bottom:8px;">
+      <div>
+        <label>勝ち数</label>
+        <input type="number" class="tr-wins" min="0" value="${data.wins ?? 0}" oninput="updateDayTradeSummary()">
+      </div>
+      <div>
+        <label>負け数</label>
+        <input type="number" class="tr-losses" min="0" value="${data.losses ?? 0}" oninput="updateDayTradeSummary()">
+      </div>
+      <div>
+        <label>確定損益 (円)</label>
+        <input type="number" class="tr-pnl" value="${data.pnl ?? 0}" oninput="updateDayTradeSummary()">
+      </div>
+    </div>
+    <div>
+      <input type="text" class="tr-note" value="${escapeHtml(data.note || '')}" placeholder="振り返りメモ（エントリー根拠など）">
+    </div>
+  `;
+  container.appendChild(div);
+  updateDayTradeSummary();
+}
+
+function updateDayTradeSummary() {
+  let pnl = 0, w = 0, l = 0;
+  document.querySelectorAll('.trade-row').forEach(r => {
+    pnl += Number(r.querySelector('.tr-pnl').value || 0);
+    w += Number(r.querySelector('.tr-wins').value || 0);
+    l += Number(r.querySelector('.tr-losses').value || 0);
+  });
+  const el = document.getElementById('dayTradeSummary');
+  el.textContent = `損益: ${pnl >= 0 ? '+' : ''}${pnl.toLocaleString()}円 (${w}勝${l}敗)`;
+  el.style.color = pnl >= 0 ? '#16a34a' : '#dc2626';
+}
+
+// ==================== 家計支出明細操作 ====================
+function addExpenseRow(data = {}) {
+  const container = document.getElementById('expenseList');
+  const div = document.createElement('div');
+  div.className = 'detail-item exp-row';
+  div.innerHTML = `
+    <div class="detail-header">
+      <span>支出明細</span>
+      <button type="button" class="btn-del-row" onclick="this.closest('.exp-row').remove(); updateDayExpenseSummary();">削除</button>
+    </div>
+    <div class="grid-2" style="margin-bottom:8px;">
+      <div>
+        <label>費目</label>
+        <select class="ex-cat">
+          <option value="食費・カフェ" ${data.category==='食費・カフェ'?'selected':''}>食費・カフェ</option>
+          <option value="日用品・雑貨" ${data.category==='日用品・雑貨'?'selected':''}>日用品・雑貨</option>
+          <option value="交通・旅行" ${data.category==='交通・旅行'?'selected':''}>交通・旅行</option>
+          <option value="交際・飲食" ${data.category==='交際・飲食'?'selected':''}>交際・飲食</option>
+          <option value="趣味・音楽・書籍" ${data.category==='趣味・音楽・書籍'?'selected':''}>趣味・音楽・書籍</option>
+          <option value="IT・通信・サブスク" ${data.category==='IT・通信・サブスク'?'selected':''}>IT・通信・サブスク</option>
+          <option value="医療・健康" ${data.category==='医療・健康'?'selected':''}>医療・健康</option>
+          <option value="その他" ${data.category==='その他'?'selected':''}>その他</option>
+        </select>
+      </div>
+      <div>
+        <label>金額 (円)</label>
+        <input type="number" class="ex-amount" value="${data.amount ?? ''}" placeholder="500" oninput="updateDayExpenseSummary()">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div>
+        <input type="text" class="ex-item" value="${escapeHtml(data.item || '')}" placeholder="品目・店名">
+      </div>
+      <div>
+        <select class="ex-method">
+          <option value="現金" ${data.method==='現金'?'selected':''}>現金</option>
+          <option value="クレジットカード" ${data.method==='クレジットカード'?'selected':''}>クレジットカード</option>
+          <option value="QR・電子マネー" ${data.method==='QR・電子マネー'?'selected':''}>QR・電子マネー</option>
+        </select>
+      </div>
+    </div>
+  `;
+  container.appendChild(div);
+  updateDayExpenseSummary();
+}
+
+function updateDayExpenseSummary() {
+  let sum = 0;
+  document.querySelectorAll('.exp-row').forEach(r => {
+    sum += Number(r.querySelector('.ex-amount').value || 0);
+  });
+  document.getElementById('dayExpenseSummary').textContent = `合計: ${sum.toLocaleString()}円`;
+}
+
+// ==================== 食事チップ＆栄養バランス判定 ====================
+function appendMeal(targetId, foodText) {
+  const el = document.getElementById(targetId);
+  const cur = el.value.trim();
+  el.value = cur ? `${cur}、${foodText}` : foodText;
+  evaluateNutrition();
+}
+
 function evaluateNutrition() {
-  const meals = [
-    document.getElementById('bfContent').value.trim(),
-    document.getElementById('lnContent').value.trim(),
-    document.getElementById('snContent').value.trim(),
-    document.getElementById('dnContent').value.trim()
+  const allText = [
+    document.getElementById('breakfast').value,
+    document.getElementById('lunch').value,
+    document.getElementById('dinner').value,
+    document.getElementById('snack').value
+  ].join(' ');
+
+  const rules = [
+    { name: 'タンパク質', keys: ['納豆','豆腐','味噌汁','冷奴','肉','魚','卵','鶏','豚','牛','鮭','サーモン','プロテイン','チーズ','ヨーグルト','豆乳'] },
+    { name: '炭水化物・糖質', keys: ['米','ごはん','ご飯','おにぎり','玄米','パン','ライ麦','オートミール','餅','芋','バナナ','りんご','きび砂糖','黒砂糖','あんこ','麺','うどん','そば'] },
+    { name: '脂質・良質油', keys: ['ナッツ','カシュー','オリーブ','亜麻仁','油','バター','チーズ','魚','サーモン','肉'] },
+    { name: 'ビタミン・野菜', keys: ['野菜','トマト','ブロッコリー','ネギ','ねぎ','サラダ','りんご','バナナ','芋','あおさ'] },
+    { name: '発酵・食物繊維', keys: ['納豆','味噌','ヨーグルト','もずく','もろみ酢','玄米','ライ麦','オートミール','きのこ','海藻','あおさ'] }
   ];
-  const filledMealsCount = meals.filter(Boolean).length;
-  const allText = meals.join(' ');
 
-  if (!allText) {
-    document.getElementById('nutriScore').textContent = '栄養バランス判定：食事内容を入力すると自動判定します';
-    document.getElementById('nutriDetail').textContent = '';
-    return;
-  }
+  const badgesEl = document.getElementById('nutriBadges');
+  badgesEl.innerHTML = '';
+  let okCount = 0;
+  let matchedSummary = [];
 
-  const groups = [
-    {
-      name: 'たんぱく質',
-      keys: ['納豆','豆腐','卵','鶏','豚','牛','肉','魚','鮭','サバ','ツナ','プロテイン','豆','豆乳','チーズ','ヨーグルト','ナッツ','カシュー','アーモンド','くるみ'],
-      matched: []
-    },
-    {
-      name: '野菜・食物繊維',
-      keys: ['野菜','サラダ','ブロッコリー','トマト','キャベツ','レタス','きのこ','しめじ','えのき','海藻','わかめ','あおさ','もずく','さつまいも','オートミール','ライ麦','全粒粉','玄米','ごぼう','大根','にんじん','玉ねぎ','ほうれん草','小松菜'],
-      matched: []
-    },
-    {
-      name: '発酵・腸活',
-      keys: ['納豆','味噌','ヨーグルト','キムチ','もずく','酢','ぬか漬け','オリゴ糖','チーズ','甘酒','麹'],
-      matched: []
-    },
-    {
-      name: '主食・エネルギー',
-      keys: ['おにぎり','おむすび','ご飯','白米','玄米','雑穀','米','パン','ライ麦','全粒粉','オートミール','麺','そば','うどん','パスタ','餅','芋','じゃがいも','さつまいも','かぼちゃ','バナナ','果物','りんご','黒糖','きび砂糖','はちみつ','あんこ'],
-      matched: []
+  rules.forEach(r => {
+    const hits = r.keys.filter(k => allText.includes(k));
+    const span = document.createElement('span');
+    if (hits.length > 0) {
+      okCount++;
+      span.className = 'nutri-badge nutri-ok';
+      span.textContent = `✔ ${r.name}`;
+      matchedSummary.push(`${r.name}(${[...new Set(hits)].slice(0,3).join('・')})`);
+    } else {
+      span.className = 'nutri-badge nutri-ng';
+      span.textContent = `△ ${r.name}不足`;
     }
-  ];
-
-  groups.forEach(g => {
-    g.matched = g.keys.filter(k => allText.includes(k));
+    badgesEl.appendChild(span);
   });
 
-  const hitGroups = groups.filter(g => g.matched.length > 0);
-  const missingGroups = groups.filter(g => g.matched.length === 0);
-  const hitCount = hitGroups.length;
-
-  let grade = 'C（意識して補いたい）';
-  if (hitCount === 4) grade = 'S（非常にバランス良好）';
-  else if (hitCount === 3) grade = 'A（良好）';
-  else if (hitCount === 2) grade = 'B（まずまず）';
-
-  document.getElementById('nutriScore').textContent = `栄養バランス判定：${grade}（4要素中 ${hitCount}達成 ／ 現在 ${filledMealsCount}枠入力済）`;
-
-  const achievedDesc = hitGroups.map(g => `${g.name}[${g.matched.slice(0, 3).join('・')}]`).join(' ／ ');
-  const missingDesc = missingGroups.length > 0 ? `不足気味: ${missingGroups.map(g => g.name).join('・')}` : '全4要素をバランスよく摂取できています';
-  document.getElementById('nutriDetail').textContent = `${missingDesc}${achievedDesc ? ' ｜ 認識: ' + achievedDesc : ''}`;
+  document.getElementById('nutriDetail').textContent =
+    allText.trim()
+      ? `充足度 ${okCount}/5：${matchedSummary.join(' / ') || '該当食材なし'}`
+      : '食事を入力すると判定内訳が表示されます。';
 }
 
-/* ===== Speech & Auto Parser ===== */
-let recognition = null;
-let isRecording = false;
-
-function toggleSpeech() {
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) {
-    alert('この表示環境ではブラウザ内蔵マイクボタンが制限されています。キーボード（Gboard等）のマイクボタンからテキスト欄へ音声入力してください。');
+// ==================== 音声入力＆自動振り分けロジック（完全復旧・強化版） ====================
+function toggleSpeechRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    alert('このブラウザは音声認識APIに対応していません。キーボード（Gboard）のマイクボタンで上の欄へ音声入力し、「⚡ 自動振り分け実行」を押してください。');
     return;
   }
-  const btn = document.getElementById('micBtn');
+
   if (isRecording && recognition) {
     recognition.stop();
     return;
   }
-  recognition = new SpeechRec();
+
+  recognition = new SpeechRecognition();
   recognition.lang = 'ja-JP';
-  recognition.continuous = true;
   recognition.interimResults = false;
-  recognition.onstart = () => { isRecording = true; btn.classList.add('recording'); btn.textContent = '⏹ 停止'; };
-  recognition.onresult = (e) => {
-    let added = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) added += e.results[i][0].transcript + '。';
-    }
-    document.getElementById('voiceBuffer').value += added;
+  recognition.continuous = true;
+
+  const btn = document.getElementById('btnMic');
+  const box = document.getElementById('voiceScratchpad');
+
+  recognition.onstart = () => {
+    isRecording = true;
+    btn.classList.add('recording');
+    btn.textContent = '⏹️ 音声入力停止';
+    showToast('🎙️ 音声認識中…話しかけてください');
   };
-  recognition.onend = () => { isRecording = false; btn.classList.remove('recording'); btn.textContent = '🎤 音声入力'; };
+
+  recognition.onresult = (event) => {
+    let transcript = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) {
+        transcript += event.results[i][0].transcript;
+      }
+    }
+    if (transcript) {
+      box.value = box.value ? `${box.value.trim()}。${transcript}` : transcript;
+    }
+  };
+
+  recognition.onerror = (e) => {
+    showToast(`音声認識エラー: ${e.error}`);
+  };
+
+  recognition.onend = () => {
+    isRecording = false;
+    btn.classList.remove('recording');
+    btn.textContent = '🎤 音声入力開始';
+  };
+
   recognition.start();
 }
 
-const AUTO_COUNTS = { body: 0, habit: 0, meal: 0, event: 0, life: 0 };
-
-function markAuto(fgId, catKey) {
-  const el = document.getElementById(fgId);
-  if (el) el.classList.add('auto-filled');
-  if (catKey && AUTO_COUNTS[catKey] !== undefined) {
-    AUTO_COUNTS[catKey]++;
+function parseAndDistribute() {
+  const raw = document.getElementById('voiceScratchpad').value.trim();
+  if (!raw) {
+    showToast('⚠️ 振り分け対象のテキストが空です');
+    return;
   }
-}
 
-function updateCategoryBadges() {
-  ['body', 'habit', 'meal', 'event', 'life'].forEach(k => {
-    const b = document.getElementById('badge-' + k);
-    if (!b) return;
-    if (AUTO_COUNTS[k] > 0) {
-      b.textContent = AUTO_COUNTS[k];
-      b.classList.add('show');
-    } else {
-      b.textContent = '';
-      b.classList.remove('show');
+  let distributedCount = 0;
+  // 句点や改行で文節に分割
+  const segments = raw.split(/[。\n]+/).map(s => s.trim()).filter(Boolean);
+
+  segments.forEach(seg => {
+    // 1. 起床・就寝・途中覚醒
+    if (/(起きた|起床|目覚め)/.test(seg)) {
+      const t = extractTime(seg);
+      if (t) { document.getElementById('wakeTime').value = t; distributedCount++; }
+    }
+    if (/(離床|ベッドから出た|起き上がった)/.test(seg)) {
+      const t = extractTime(seg);
+      if (t) { document.getElementById('getUpTime').value = t; distributedCount++; }
+    }
+    if (/(寝た|就寝)/.test(seg)) {
+      const t = extractTime(seg);
+      if (t) { document.getElementById('bedTime').value = t; distributedCount++; }
+    }
+    if (/途中覚醒/.test(seg)) {
+      document.getElementById('midWake').value = /2回|二回|何度も/.test(seg) ? '途中覚醒あり（2回以上）' : '途中覚醒あり（1回）';
+      distributedCount++;
+    }
+
+    // 2. 体重・血圧
+    const wMatch = seg.match(/体重[はが]?\s*(\d{2,3}(?:\.\d)?)/);
+    if (wMatch) {
+      document.getElementById('weight').value = wMatch[1];
+      distributedCount++;
+    }
+    const bpMatch = seg.match(/血圧[はが]?\s*(\d{2,3})\s*(?:の|\/|-)\s*(\d{2,3})/);
+    if (bpMatch) {
+      document.getElementById('bpHigh').value = bpMatch[1];
+      document.getElementById('bpLow').value = bpMatch[2];
+      distributedCount++;
+    }
+
+    // 3. お通じ（排便）複数回自動追加
+    if (/(お通じ|排便|トイレ|便が|快便|軟便|下痢|普通便|硬め)/.test(seg)) {
+      const t = extractTime(seg) || new Date().toTimeString().slice(0,5);
+      let status = '普通便';
+      if (/快便|理想/.test(seg)) status = '快便・理想';
+      else if (/軟便/.test(seg)) status = '軟便';
+      else if (/下痢|水様/.test(seg)) status = '下痢・水様';
+      else if (/硬め|硬い|コロコロ/.test(seg)) status = '硬め・コロコロ';
+      else if (/残便/.test(seg)) status = '残便感あり';
+
+      addBowelRow({ time: t, status: status, note: seg });
+      distributedCount++;
+    }
+
+    // 4. 食事（朝食・昼食・夕食・間食）
+    if (/(朝食|朝ごはん|朝飯)/.test(seg)) {
+      const content = seg.replace(/^.*?(朝食|朝ごはん|朝飯)[はにが]?\s*/, '');
+      if (content) { appendMeal('breakfast', content); distributedCount++; }
+    } else if (/(昼食|昼ごはん|昼飯|ランチ)/.test(seg)) {
+      const content = seg.replace(/^.*?(昼食|昼ごはん|昼飯|ランチ)[はにが]?\s*/, '');
+      if (content) { appendMeal('lunch', content); distributedCount++; }
+    } else if (/(夕食|晩ごはん|夜ごはん|晩飯|ディナー)/.test(seg)) {
+      const content = seg.replace(/^.*?(夕食|晩ごはん|夜ごはん|晩飯|ディナー)[はにが]?\s*/, '');
+      if (content) { appendMeal('dinner', content); distributedCount++; }
+    } else if (/(間食|おやつ)/.test(seg)) {
+      const content = seg.replace(/^.*?(間食|おやつ)[はにが]?\s*/, '');
+      if (content) { appendMeal('snack', content); distributedCount++; }
+    }
+
+    // 5. 運動・習慣チェック
+    if (/ラジオ体操/.test(seg)) { document.getElementById('hbRadio').checked = true; distributedCount++; }
+    if (/腕立て/.test(seg)) { document.getElementById('hbPushup').checked = true; distributedCount++; }
+    if (/腹筋/.test(seg)) { document.getElementById('hbSitup').checked = true; distributedCount++; }
+    if (/(散歩|ウォーキング)/.test(seg)) { document.getElementById('hbWalk').checked = true; distributedCount++; }
+    if (/(英会話|ネイティブキャンプ)/.test(seg)) { document.getElementById('hbEnglish').checked = true; distributedCount++; }
+    if (/ギター/.test(seg)) { document.getElementById('hbGuitar').checked = true; distributedCount++; }
+
+    // 6. 家計簿支出（〇〇円）
+    const yenMatch = seg.match(/([^\d\s、。]+?)\s*(\d{2,6})\s*円/);
+    if (yenMatch && !/損益|勝ち|負け/.test(seg)) {
+      addExpenseRow({
+        category: '食費・カフェ',
+        item: yenMatch[1].replace(/(で|に|を|が)$/, ''),
+        amount: Number(yenMatch[2]),
+        method: '現金'
+      });
+      distributedCount++;
     }
   });
-}
 
-function clearAutoHighlights() {
-  document.querySelectorAll('.auto-filled').forEach(el => el.classList.remove('auto-filled'));
-  ['body', 'habit', 'meal', 'event', 'life'].forEach(k => AUTO_COUNTS[k] = 0);
-  updateCategoryBadges();
-}
-
-function normalizeText(str) {
-  return str.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
-            .replace(/，/g, ',').replace(/－/g, '-').replace(/＋/g, '+');
-}
-
-function parseTimeExpr(text, keywordRegex) {
-  const m = text.match(keywordRegex);
-  if (!m) return null;
-  let h = parseInt(m[1], 10);
-  const half = m[2] && (m[2].includes('半') || m[2].includes('30'));
-  if (text.includes('夜') && h < 12 && keywordRegex.source.includes('寝|就寝')) h += 12;
-  if (h >= 24) h -= 24;
-  return `${String(h).padStart(2,'0')}:${half ? '30' : '00'}`;
-}
-
-function parseAndFill() {
-  const raw = document.getElementById('voiceBuffer').value.trim();
-  if (!raw) return;
-  const text = normalizeText(raw);
-  clearAutoHighlights();
-
-  if (/天気.{0,3}晴|快晴/.test(text)) { setBtnVal('weather', '晴れ', 'green'); markAuto('fg-weather', 'body'); }
-  else if (/天気.{0,3}曇|くもり/.test(text)) { setBtnVal('weather', '曇り'); markAuto('fg-weather', 'body'); }
-  else if (/天気.{0,3}雨|スコール/.test(text)) { setBtnVal('weather', '雨'); markAuto('fg-weather', 'body'); }
-  else if (/猛暑|酷暑/.test(text)) { setBtnVal('weather', '猛暑', 'red'); markAuto('fg-weather', 'body'); }
-  else if (/台風|荒天|大雨/.test(text)) { setBtnVal('weather', '台風・荒天', 'red'); markAuto('fg-weather', 'body'); }
-
-  const awaking = parseTimeExpr(text, /(\d{1,2})時(半|30分)?(?:に|ごろ|くらいから|ぐらいから)?(?:目覚め|目が覚め)/);
-  if (awaking) { document.getElementById('awakingTime').value = awaking; markAuto('fg-awakingTime', 'body'); }
-
-  const wake = parseTimeExpr(text, /(\d{1,2})時(半|30分)?(?:に)?(?:起き|起床)/);
-  if (wake) { document.getElementById('wakeTime').value = wake; markAuto('fg-wakeTime', 'body'); }
-
-  const sleep = parseTimeExpr(text, /(?:昨夜は?|夜は?)?(\d{1,2})時(半|30分)?(?:に)?(?:寝|就寝)/);
-  if (sleep) { document.getElementById('sleepTime').value = sleep; markAuto('fg-sleepTime', 'body'); }
-
-  if (/途中覚醒なし|途中覚醒はなし|途中で起きなかった/.test(text)) {
-    setBtnVal('midWake', 'なし', 'green');
-    markAuto('fg-midWake', 'body');
-  } else if (/途中覚醒|夜中.{0,5}目が覚め|夜中.{0,5}起き/.test(text)) {
-    setBtnVal('midWake', 'あり', 'red');
-    markAuto('fg-midWake', 'body');
-  }
-
-  const weightM = text.match(/体重.{0,4}?(\d{2,3}(?:\.\d+)?)\s*(?:kg|キロ)/i);
-  if (weightM) {
-    document.getElementById('weight').value = Number(weightM[1]);
-    markAuto('fg-weight', 'body');
-  }
-
-  if (/睡眠.{0,4}(良|いい|ぐっすり)/.test(text)) { setBtnVal('sleepQuality','良い'); markAuto('fg-sleepQuality', 'body'); }
-  else if (/睡眠.{0,4}(普通|まあまあ)/.test(text)) { setBtnVal('sleepQuality','普通'); markAuto('fg-sleepQuality', 'body'); }
-  else if (/睡眠.{0,4}(浅|あまり)/.test(text)) { setBtnVal('sleepQuality','浅い'); markAuto('fg-sleepQuality', 'body'); }
-  else if (/寝不足|睡眠不足/.test(text)) { setBtnVal('sleepQuality','不足'); markAuto('fg-sleepQuality', 'body'); }
-
-  if (/スッキリ|すっきり|気分.{0,3}(良|いい)/.test(text)) { setBtnVal('morningMood','スッキリ'); markAuto('fg-morningMood', 'body'); }
-  else if (/気分.{0,3}普通/.test(text)) { setBtnVal('morningMood','普通'); markAuto('fg-morningMood', 'body'); }
-  else if (/気分.{0,3}(重|だる)/.test(text)) { setBtnVal('morningMood','重い'); markAuto('fg-morningMood', 'body'); }
-
-  if (/絶好調/.test(text)) { setBtnVal('morningCondition','絶好調'); markAuto('fg-morningCondition', 'body'); }
-  else if (/体調.{0,3}(良|いい)/.test(text)) { setBtnVal('morningCondition','良好'); markAuto('fg-morningCondition', 'body'); }
-  else if (/体調.{0,3}普通/.test(text)) { setBtnVal('morningCondition','普通'); markAuto('fg-morningCondition', 'body'); }
-  else if (/体調.{0,3}(悪|不調)/.test(text)) { setBtnVal('morningCondition','不調'); markAuto('fg-morningCondition', 'body'); }
-
-  const bowelM = text.match(/(?:お通じ|便通).{0,6}?(\d+)回/);
-  if (bowelM) { document.getElementById('bowelCount').value = bowelM[1]; markAuto('fg-bowelCount', 'body'); }
-  for (const st of ['快便','普通','硬め','軟便']) {
-    if (text.includes(st)) { document.getElementById('bowelState').value = st; markAuto('fg-bowelState', 'body'); break; }
-  }
-
-  if (/いつものルーティン|ルーティンやった|ルーティン完了/.test(text)) {
-    setBtnVal('radioTaiso','実施','green'); markAuto('fg-radioTaiso', 'habit');
-    document.getElementById('pushups').value = 30; markAuto('fg-pushups', 'habit');
-    document.getElementById('situps').value = 30; markAuto('fg-situps', 'habit');
-    setBtnVal('englishApp','実施','green'); markAuto('fg-englishApp', 'habit');
-  }
-
-  if (/ラジオ体操/.test(text)) { setBtnVal('radioTaiso','実施','green'); markAuto('fg-radioTaiso', 'habit'); }
-  if (/レカン/.test(text)) { setBtnVal('cafeRecan','行った','green'); markAuto('fg-cafeRecan', 'habit'); }
-  if (/英語アプリ|ネイティブキャンプ|スピーク/.test(text)) { setBtnVal('englishApp','実施','green'); markAuto('fg-englishApp', 'habit'); }
-  if (/タスク完了|タスクやった/.test(text)) { setBtnVal('dailyTask','完了','green'); markAuto('fg-dailyTask', 'habit'); }
-
-  const pushM = text.match(/腕立て.{0,4}?(\d+)回/);
-  if (pushM) { document.getElementById('pushups').value = pushM[1]; markAuto('fg-pushups', 'habit'); }
-  const sitM = text.match(/腹筋.{0,4}?(\d+)回/);
-  if (sitM) { document.getElementById('situps').value = sitM[1]; markAuto('fg-situps', 'habit'); }
-
-  if (/歩数.{0,4}?記録なし/.test(text)) {
-    applyStepsUI(true);
-    markAuto('fg-steps', 'habit');
+  if (distributedCount > 0) {
+    showToast(`⚡ ${distributedCount}項目を各カテゴリーへ自動振り分けしました`);
   } else {
-    const stepM = text.match(/歩数.{0,4}?(\d+)歩|(\d{3,5})歩/);
-    if (stepM) {
-      applyStepsUI(false);
-      document.getElementById('steps').value = stepM[1] || stepM[2];
-      markAuto('fg-steps', 'habit');
-    }
+    // キーワード一致なしの場合は日記欄へ追記
+    const diary = document.getElementById('diaryText');
+    diary.value = diary.value ? `${diary.value}\n${raw}` : raw;
+    showToast('📓 日記・メモ欄へ転記しました');
   }
-
-  extractMeal(text, '朝食|朝ごはん|朝は', 'bf');
-  extractMeal(text, '昼食|昼ごはん|昼は', 'ln');
-  extractMeal(text, '間食|おやつ', 'sn');
-  extractMeal(text, '夕食|夜ごはん|晩ごはん|夜は', 'dn');
-
-  const evM = text.match(/([^。、]+?)(?:と|で)(?:会食|飲み会|打ち合わせ|ライブ)[^。]*?(?:交際費|費用|支払い)?[^\d]*?(\d+)円?/);
-  if (evM) {
-    addEventItem({
-      eventType: /打ち合わせ/.test(text) ? '打ち合わせ' : (/ライブ/.test(text) ? 'ライブ・鑑賞' : '会食・飲み会'),
-      title: evM[0].slice(0, 24),
-      partnerPlace: evM[1].trim(),
-      rating: /楽しかっ|最高/.test(text) ? '最高' : '楽しい',
-      impression: evM[0],
-      expCategory: '接待交際費',
-      amount: evM[2] ? Number(evM[2]) : ''
-    });
-    AUTO_COUNTS.event++;
-  }
-
-  // トレードセッション自動追加（v5.2 何勝何敗対応）
-  if (/トレード|秒スキャ|デイトレ|スイング|\d+勝\d+敗/.test(text)) {
-    const wlM = text.match(/(\d+)勝\s*(\d+)敗/);
-    const wVal = wlM ? Number(wlM[1]) : '';
-    const lVal = wlM ? Number(wlM[2]) : '';
-
-    const trCountM = text.match(/(?:トレード|秒スキャ|デイトレ|スイング).{0,14}?(\d+)回/);
-    let cnt = trCountM ? Number(trCountM[1]) : (wlM ? (wVal + lVal) : 1);
-    if (wlM && cnt < (wVal + lVal)) cnt = wVal + lVal;
-
-    let style = '秒スキャ';
-    if (/デイトレ/.test(text)) style = 'デイトレ標準';
-    else if (/スイング/.test(text)) style = 'スイング';
-
-    let sym = '日経225ミニ';
-    if (/マイクロ/.test(text)) sym = '日経225マイクロ';
-    else if (/ドル円|USD|FX/i.test(text)) sym = 'USD/JPY';
-    else if (/現物|株/.test(text)) sym = '日本株現物';
-
-    let side = '';
-    if (/買い/.test(text) && /売り/.test(text)) side = '両方';
-    else if (/買い/.test(text)) side = '買い';
-    else if (/売り/.test(text)) side = '売り';
-
-    let res = '';
-    if (/勝ち|勝った|プラス/.test(text)) res = '勝ち';
-    else if (/負け|負けた|マイナス/.test(text)) res = '負け';
-    else if (/引き分け|引分|トントン/.test(text)) res = '引分';
-    else if (wlM) {
-      if (wVal > lVal) res = '勝ち';
-      else if (lVal > wVal) res = '負け';
-      else res = '引分';
-    }
-
-    let pnl = '';
-    const pnlM = text.match(/(?:損益|利益|損失)[^\d+-]*([+-]?\d+)円|(プラス|マイナス)(\d+)円/);
-    if (pnlM) {
-      if (pnlM[1]) pnl = Number(pnlM[1]);
-      else if (pnlM[2] && pnlM[3]) pnl = Number(pnlM[3]) * (pnlM[2] === 'マイナス' ? -1 : 1);
-    }
-
-    let slot = '9時〜10時（寄り付き）';
-    const hm = text.match(/(\d{1,2})時台/);
-    if (hm) {
-      const h = Number(hm[1]);
-      const matched = TRADE_TIME_SLOTS.find(ts => ts.startsWith(`${h}時`));
-      if (matched) slot = matched;
-      else if (h >= 16 && h <= 20) slot = '16時〜21時（欧州時間）';
-      else if (h >= 21 && h <= 23) slot = '21時〜24時（NY時間）';
-      else slot = '深夜・その他';
-    }
-
-    addTradeSession({
-      slot,
-      style,
-      symbol: sym,
-      customSymbol: '',
-      count: cnt || 1,
-      wins: wVal,
-      losses: lVal,
-      side,
-      result: res,
-      pnl,
-      note: raw
-    });
-    markAuto('fg-tradeSessions', 'life');
-  }
-
-  const shopM = text.match(/(アマゾン|Amazon|メルカリ|スーパー|ドラッグストア|コンビニ)で([^。、\d]*?)(\d+)円/i);
-  if (shopM) {
-    const rawStore = shopM[1];
-    const isNet = /amazon|アマゾン|メルカリ/i.test(rawStore);
-    const storeName = /amazon|アマゾン/i.test(rawStore) ? 'アマゾン' : (/メルカリ/.test(rawStore) ? 'メルカリ' : rawStore);
-    const itemDesc = (shopM[2] || '').trim() || '購入品';
-    let cat = 'その他';
-    if (/食料|食品|野菜|肉|米|パン|コーヒー|納豆/.test(itemDesc)) cat = '食料品';
-    else if (/服|シャツ|衣類|パンツ/.test(itemDesc)) cat = '衣類';
-    else if (/日用品|洗剤/.test(itemDesc)) cat = '日用品';
-    addShoppingCategory({
-      category: cat,
-      channel: isNet ? 'ネットショップ' : '実店舗',
-      store: storeName,
-      items: [{ name: itemDesc, price: Number(shopM[3]) }]
-    });
-    AUTO_COUNTS.life++;
-  }
-
-  const gen = document.getElementById('generalMemo');
-  if (!gen.value.trim()) {
-    gen.value = raw;
-    markAuto('fg-generalMemo', 'life');
-  }
-
-  updateCategoryBadges();
-  evaluateNutrition();
-  updateSleepCalc();
-  saveCurrentRecord();
 }
 
-function extractMeal(text, prefixRegex, code) {
-  const re = new RegExp(`(?:${prefixRegex})[はに]?(?:(\\d{1,2})時(半)?[にで]?)?(?:(自炊|外食)[で]?)?([^。]+)`);
-  const m = text.match(re);
-  if (!m) return;
-  if (m[1]) {
-    const h = String(m[1]).padStart(2,'0');
-    const min = m[2] ? '30' : '00';
-    document.getElementById(code + 'Time').value = `${h}:${min}`;
+function extractTime(str) {
+  // 「7時15分」「7時半」「07:15」などに対応
+  let m = str.match(/(\d{1,2})[:時](\d{1,2})分?/);
+  if (m) {
+    return `${String(m[1]).padStart(2,'0')}:${String(m[2]).padStart(2,'0')}`;
   }
-  if (m[3]) setBtnVal(code + 'Type', m[3]);
-  if (m[4]) {
-    const addedItem = m[4].replace(/^[でに]/, '').replace(/(?:を)?(?:追加|足した|食べた)$/, '').trim();
-    const ta = document.getElementById(code + 'Content');
-    const cur = ta.value.trim();
-    if (cur && addedItem && !cur.includes(addedItem)) {
-      ta.value = `${cur}、${addedItem}`;
-    } else if (!cur) {
-      ta.value = addedItem;
-    }
+  m = str.match(/(\d{1,2})時半/);
+  if (m) {
+    return `${String(m[1]).padStart(2,'0')}:30`;
   }
-  const boxMap = { bf: 'fg-breakfast', ln: 'fg-lunch', sn: 'fg-snack', dn: 'fg-dinner' };
-  markAuto(boxMap[code], 'meal');
+  m = str.match(/(\d{1,2})時/);
+  if (m) {
+    return `${String(m[1]).padStart(2,'0')}:00`;
+  }
+  return '';
 }
 
-function setBtnVal(field, val, tone = null) {
-  choiceState[field] = val;
-  const grp = document.querySelector(`.btn-group[data-field="${field}"]`);
-  if (!grp) return;
-  grp.querySelectorAll('.choice-btn').forEach(btn => {
-    btn.classList.remove('selected', 'selected-green', 'selected-red');
-    const txt = btn.textContent.trim();
-    if (txt.endsWith(val) || (field === 'snType' && val === '自炊' && txt === '自宅')) {
-      if (tone === 'green' || tone === true) btn.classList.add('selected-green');
-      else if (tone === 'red') btn.classList.add('selected-red');
-      else btn.classList.add('selected');
+// ==================== 保存・カレンダー連携 ====================
+function saveCurrentRecord() {
+  const dateStr = document.getElementById('recDate').value;
+  if (!dateStr) {
+    alert('日付を選択してください');
+    return;
+  }
+
+  const bowelLogs = [];
+  document.querySelectorAll('.bowel-row').forEach(r => {
+    bowelLogs.push({
+      time: r.querySelector('.bw-time').value,
+      status: r.querySelector('.bw-status').value,
+      note: r.querySelector('.bw-note').value.trim()
+    });
+  });
+
+  const trades = [];
+  document.querySelectorAll('.trade-row').forEach(r => {
+    trades.push({
+      style: r.querySelector('.tr-style').value,
+      symbol: r.querySelector('.tr-symbol').value.trim(),
+      side: r.querySelector('.tr-side').value,
+      wins: Number(r.querySelector('.tr-wins').value || 0),
+      losses: Number(r.querySelector('.tr-losses').value || 0),
+      pnl: Number(r.querySelector('.tr-pnl').value || 0),
+      note: r.querySelector('.tr-note').value.trim()
+    });
+  });
+
+  const expenses = [];
+  document.querySelectorAll('.exp-row').forEach(r => {
+    const amt = Number(r.querySelector('.ex-amount').value || 0);
+    const itm = r.querySelector('.ex-item').value.trim();
+    if (amt > 0 || itm) {
+      expenses.push({
+        category: r.querySelector('.ex-cat').value,
+        item: itm,
+        amount: amt,
+        method: r.querySelector('.ex-method').value
+      });
     }
   });
+
+  allRecords[dateStr] = {
+    date: dateStr,
+    weather: document.getElementById('weather').value.trim(),
+    sleep: {
+      bedTime: document.getElementById('bedTime').value,
+      wakeTime: document.getElementById('wakeTime').value,
+      getUpTime: document.getElementById('getUpTime').value,
+      midWake: document.getElementById('midWake').value,
+      quality: document.getElementById('sleepQuality').value,
+      weight: document.getElementById('weight').value,
+      bpHigh: document.getElementById('bpHigh').value,
+      bpLow: document.getElementById('bpLow').value,
+      note: document.getElementById('healthNote').value.trim()
+    },
+    bowelLogs,
+    meals: {
+      breakfast: document.getElementById('breakfast').value.trim(),
+      breakfastTime: document.getElementById('breakfastTime').value,
+      lunch: document.getElementById('lunch').value.trim(),
+      lunchTime: document.getElementById('lunchTime').value,
+      dinner: document.getElementById('dinner').value.trim(),
+      dinnerTime: document.getElementById('dinnerTime').value,
+      snack: document.getElementById('snack').value.trim()
+    },
+    habits: {
+      radio: document.getElementById('hbRadio').checked,
+      pushup: document.getElementById('hbPushup').checked,
+      situp: document.getElementById('hbSitup').checked,
+      walk: document.getElementById('hbWalk').checked,
+      english: document.getElementById('hbEnglish').checked,
+      guitar: document.getElementById('hbGuitar').checked,
+      steps: document.getElementById('steps').value.trim(),
+      studyMemo: document.getElementById('studyMemo').value.trim()
+    },
+    trades,
+    expenses,
+    memo: {
+      categoryTag: document.getElementById('categoryTag').value,
+      diaryText: document.getElementById('diaryText').value.trim(),
+      nextTask: document.getElementById('nextTask').value.trim()
+    },
+    updatedAt: new Date().toISOString()
+  };
+
+  saveAllStorage();
+  showToast(`✅ ${dateStr} のデータを保存しました`);
 }
 
-/* ===== View Switching & List Filtering ===== */
-function switchView(viewName) {
-  document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
-  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
-  document.getElementById('view-' + viewName).classList.add('active');
-  const mapIdx = { form: 0, list: 1, kakeibo: 2, changelog: 3, schema: 4 };
-  const idx = mapIdx[viewName] ?? 0;
-  document.querySelectorAll('.nav-tab')[idx].classList.add('active');
-  if (viewName === 'list') renderList();
-  if (viewName === 'kakeibo') renderKakeibo();
-  if (viewName === 'changelog') renderChangelog();
+function exportToGoogleCalendar() {
+  const dateStr = document.getElementById('recDate').value || getTodayStr();
+  const task = document.getElementById('nextTask').value.trim() || document.getElementById('diaryText').value.trim().slice(0, 40) || 'ライフログ予定';
+  const details = document.getElementById('diaryText').value.trim();
+  const ymd = dateStr.replace(/-/g, '');
+  const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(task)}&dates=${ymd}/${ymd}&details=${encodeURIComponent(details)}`;
+  window.open(url, '_blank');
 }
 
-function getDateBounds(mode) {
-  const today = new Date(getTodayStr() + 'T00:00:00');
-  let fromStr = null, toStr = null;
-  if (mode === 'month') {
-    const y = today.getFullYear(), m = String(today.getMonth()+1).padStart(2,'0');
-    fromStr = `${y}-${m}-01`;
-    toStr = `${y}-${m}-31`;
-  } else if (mode === 'week') {
-    const dayOfWeek = today.getDay();
-    const diffToMon = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek);
-    const mon = new Date(today); mon.setDate(today.getDate() + diffToMon);
-    const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-    fromStr = `${mon.getFullYear()}-${String(mon.getMonth()+1).padStart(2,'0')}-${String(mon.getDate()).padStart(2,'0')}`;
-    toStr = `${sun.getFullYear()}-${String(sun.getMonth()+1).padStart(2,'0')}-${String(sun.getDate()).padStart(2,'0')}`;
-  }
-  return { fromStr, toStr };
-}
-
-function setPeriodFilter(mode) {
-  currentPeriod = mode;
-  document.querySelectorAll('.filter-btn').forEach(b => {
-    if (b.id && b.id.startsWith('flt-')) b.classList.remove('active');
-  });
-  document.getElementById('flt-' + mode).classList.add('active');
-  const customBox = document.getElementById('customRangeBox');
-  if (mode === 'custom') {
-    customBox.classList.add('show');
-    if (!document.getElementById('filterFrom').value) {
-      const t = getTodayStr();
-      document.getElementById('filterFrom').value = t.slice(0, 8) + '01';
-      document.getElementById('filterTo').value = t;
-    }
-  } else {
-    customBox.classList.remove('show');
-  }
-  renderList();
-}
-
+// ==================== リスト画面レンダリング ====================
 function renderList() {
-  const kw = document.getElementById('searchKeyword').value.trim().toLowerCase();
-  let { fromStr, toStr } = getDateBounds(currentPeriod);
-  if (currentPeriod === 'custom') {
-    fromStr = document.getElementById('filterFrom').value || null;
-    toStr = document.getElementById('filterTo').value || null;
-  }
+  const q = document.getElementById('searchQuery').value.trim().toLowerCase();
+  const container = document.getElementById('recordsContainer');
+  container.innerHTML = '';
 
-  let records = Object.values(db).map(normalizeLegacyRecord).sort((a,b) => b.date.localeCompare(a.date));
-  records = records.filter(r => {
-    if (fromStr && r.date < fromStr) return false;
-    if (toStr && r.date > toStr) return false;
-    if (kw) {
-      const blob = JSON.stringify(r).toLowerCase();
-      if (!blob.includes(kw)) return false;
-    }
-    return true;
+  const dates = Object.keys(allRecords).sort((a, b) => b.localeCompare(a));
+  const filtered = dates.filter(d => {
+    if (!q) return true;
+    return JSON.stringify(allRecords[d]).toLowerCase().includes(q);
   });
 
-  document.getElementById('foundCountBadge').textContent = `${records.length}件表示`;
-  document.getElementById('statCount').textContent = `${records.length}件`;
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="card" style="text-align:center; color:#64748b;">該当する記録がありません。</div>';
+    return;
+  }
 
-  let totalSpend = 0, totalSteps = 0, stepDays = 0, totalPnL = 0;
-  let totalWeight = 0, weightDays = 0, midWakeDays = 0;
-  records.forEach(r => {
-    totalSpend += getRecordShoppingTotal(r) + getRecordEventTotal(r);
-    if (!r.stepsNoRecord && Number(r.steps) > 0) {
-      totalSteps += Number(r.steps);
-      stepDays++;
-    }
-    const tStats = getRecordTradeStats(r);
-    if (tStats.hasPnL) {
-      totalPnL += tStats.totalPnL;
-    }
-    if (r.weight !== '' && r.weight !== null && r.weight !== undefined && Number(r.weight) > 0) {
-      totalWeight += Number(r.weight);
-      weightDays++;
-    }
-    if (r.midWake === 'あり') {
-      midWakeDays++;
-    }
+  filtered.forEach(d => {
+    const r = allRecords[d];
+    const bList = r.bowelLogs || [];
+    const bowelSummary = bList.length > 0
+      ? `🚽 お通じ ${bList.length}回（${bList.map(b => `${b.time || '--:--'} ${b.status}`).join(' / ')}）`
+      : '';
+    const tradePnL = (r.trades || []).reduce((s, t) => s + Number(t.pnl || 0), 0);
+    const expSum = (r.expenses || []).reduce((s, e) => s + Number(e.amount || 0), 0);
+
+    const card = document.createElement('div');
+    card.className = 'log-card';
+    card.innerHTML = `
+      <div class="log-card-head">
+        <span class="log-date">${r.date} <small style="color:#64748b; font-weight:normal;">${escapeHtml(r.weather || '')}</small></span>
+        <div class="log-actions">
+          <button type="button" onclick="editRecord('${r.date}')">編集</button>
+          <button type="button" style="color:#dc2626;" onclick="deleteRecord('${r.date}')">削除</button>
+        </div>
+      </div>
+      <div style="font-size:13px; margin-bottom:6px;">
+        ${r.sleep?.wakeTime ? `<span class="tag">目覚め ${r.sleep.wakeTime}</span>` : ''}
+        ${r.sleep?.getUpTime ? `<span class="tag">離床 ${r.sleep.getUpTime}</span>` : ''}
+        ${r.sleep?.weight ? `<span class="tag">${r.sleep.weight}kg</span>` : ''}
+        ${bowelSummary ? `<span class="tag" style="background:#fef3c7; color:#92400e;">${escapeHtml(bowelSummary)}</span>` : ''}
+        ${(r.trades || []).length > 0 ? `<span class="tag" style="background:${tradePnL>=0?'#dcfce7':'#fee2e2'}; color:${tradePnL>=0?'#166534':'#991b1b'};">トレード ${tradePnL>=0?'+':''}${tradePnL.toLocaleString()}円</span>` : ''}
+        ${expSum > 0 ? `<span class="tag" style="background:#f1f5f9; color:#334155;">支出 ${expSum.toLocaleString()}円</span>` : ''}
+      </div>
+      ${r.memo?.diaryText ? `<div style="font-size:13.5px; color:#1e293b; white-space:pre-wrap;">${escapeHtml(r.memo.diaryText)}</div>` : ''}
+    `;
+    container.appendChild(card);
+  });
+}
+
+function editRecord(dateStr) {
+  document.getElementById('recDate').value = dateStr;
+  loadRecordByDate(dateStr);
+  switchMainView('form');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteRecord(dateStr) {
+  if (!confirm(`${dateStr} の記録を削除しますか？`)) return;
+  delete allRecords[dateStr];
+  saveAllStorage();
+  renderList();
+  showToast(`🗑️ ${dateStr} を削除しました`);
+}
+
+// ==================== 家計簿＆トレード集計レンダリング ====================
+function renderKakeiboAndTrade() {
+  const ym = document.getElementById('summaryMonth').value;
+  let trPnL = 0, trW = 0, trL = 0;
+  let expTotal = 0, expDays = 0;
+  const catMap = {};
+  const detailRows = [];
+
+  Object.keys(allRecords).sort((a,b) => b.localeCompare(a)).forEach(d => {
+    if (ym && !d.startsWith(ym)) return;
+    const r = allRecords[d];
+
+    (r.trades || []).forEach(t => {
+      trPnL += Number(t.pnl || 0);
+      trW += Number(t.wins || 0);
+      trL += Number(t.losses || 0);
+    });
+
+    const dayExps = r.expenses || [];
+    if (dayExps.length > 0) expDays++;
+    dayExps.forEach(e => {
+      const amt = Number(e.amount || 0);
+      expTotal += amt;
+      catMap[e.category] = (catMap[e.category] || 0) + amt;
+      detailRows.push({ date: d, ...e });
+    });
   });
 
   const pnlEl = document.getElementById('statTradePnL');
-  pnlEl.textContent = (totalPnL > 0 ? '+' : '') + totalPnL.toLocaleString() + '円';
-  pnlEl.style.color = totalPnL > 0 ? '#16a34a' : (totalPnL < 0 ? '#dc2626' : 'var(--primary)');
+  pnlEl.textContent = `${trPnL >= 0 ? '+' : ''}${trPnL.toLocaleString()}円`;
+  pnlEl.className = `stat-val ${trPnL >= 0 ? 'val-plus' : 'val-minus'}`;
+  document.getElementById('statTradeWL').textContent = `${trW}勝${trL}敗`;
+  const totalTrades = trW + trL;
+  const rate = totalTrades > 0 ? ((trW / totalTrades) * 100).toFixed(1) : '0.0';
+  document.getElementById('statTradeRate').textContent = `${rate}%`;
 
-  document.getElementById('statSpend').textContent = totalSpend.toLocaleString() + '円';
-  document.getElementById('statSteps').textContent = stepDays ? Math.round(totalSteps / stepDays).toLocaleString() + '歩' : '0歩';
-  document.getElementById('statWeight').textContent = weightDays ? (totalWeight / weightDays).toFixed(1) + 'kg' : '--';
-  document.getElementById('statMidWake').textContent = `${midWakeDays}日`;
+  document.getElementById('statExpTotal').textContent = `${expTotal.toLocaleString()}円`;
+  document.getElementById('statExpDays').textContent = `${expDays}日`;
+  document.getElementById('statExpAvg').textContent = `${expDays > 0 ? Math.round(expTotal / expDays).toLocaleString() : 0}円`;
 
-  const container = document.getElementById('recordListContainer');
-  if (records.length === 0) {
-    container.innerHTML = '<div style="text-align:center; padding:20px; color:#64748b;">該当するレコードがありません</div>';
-    return;
-  }
+  const bdEl = document.getElementById('categoryBreakdown');
+  bdEl.innerHTML = Object.keys(catMap).map(c =>
+    `<span class="tag" style="font-size:12.5px; padding:4px 9px;">${escapeHtml(c)}: ${catMap[c].toLocaleString()}円</span>`
+  ).join('');
 
-  container.innerHTML = records.map(r => {
-    const spend = getRecordShoppingTotal(r) + getRecordEventTotal(r);
-    const stepText = r.stepsNoRecord ? '記録なし' : `${(r.steps||0).toLocaleString()}歩`;
-
-    let tradeSummary = '';
-    const tStats = getRecordTradeStats(r);
-    if (tStats.sessionCount > 0) {
-      let pnlTxt = '';
-      if (tStats.hasPnL) {
-        const cls = tStats.totalPnL > 0 ? 'pnl-plus' : (tStats.totalPnL < 0 ? 'pnl-minus' : '');
-        pnlTxt = `<span class="${cls}">${tStats.totalPnL > 0 ? '+' : ''}${tStats.totalPnL.toLocaleString()}円</span>`;
-      }
-      const wlTxt = (tStats.totalWins + tStats.totalLosses > 0) ? `(${tStats.totalWins}勝${tStats.totalLosses}敗)` : `(${tStats.totalCount}回)`;
-      tradeSummary = `トレード${tStats.sessionCount}枠${wlTxt} ${pnlTxt}`.trim();
-    }
-
-    const evSummary = (r.events && r.events.length > 0) ? `イベント${r.events.length}件` : '';
-
-    const badges = [
-      r.weather ? `[${r.weather}]` : '',
-      r.awakingTime ? `目覚め${r.awakingTime}` : '',
-      r.weight ? `${r.weight}kg` : '',
-      r.radioTaiso === '実施' ? '体操○' : '',
-      r.cafeRecan === '行った' ? 'レカン○' : '',
-      evSummary,
-      tradeSummary
-    ].filter(Boolean).join(' / ');
-
-    const previewTxt = (r.events && r.events[0] && r.events[0].title)
-      || (r.tradeSessions && r.tradeSessions[0] && r.tradeSessions[0].note)
-      || (r.todoItems && r.todoItems[0] && r.todoItems[0].text)
-      || r.taskContent || r.generalMemo || r.bfContent || '（メモなし）';
-
-    return `
-      <div class="list-item" onclick="openRecordFromList('${r.date}')">
-        <div class="list-date">
-          <span>${r.date}</span>
-          <span style="font-size:13px; color:#0284c7;">歩数: ${stepText} / 支出: ${spend.toLocaleString()}円</span>
+  const listEl = document.getElementById('kakeiboDetailList');
+  listEl.innerHTML = detailRows.length === 0
+    ? '<div class="card" style="text-align:center; color:#64748b;">対象月の支出明細はありません。</div>'
+    : detailRows.map(row => `
+      <div class="log-card" style="padding:9px 12px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong>${row.date}</strong> <span class="tag">${escapeHtml(row.category)}</span>
+          <div style="font-size:13.5px;">${escapeHtml(row.item || '(品目なし)')} <small style="color:#64748b;">(${escapeHtml(row.method)})</small></div>
         </div>
-        <div class="list-meta">${badges || 'ルーティン未記録'}</div>
-        <div class="list-meta" style="color:#0f172a; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-          ${escapeHtml(previewTxt)}
-        </div>
+        <div style="font-weight:800; color:#dc2626;">${Number(row.amount).toLocaleString()}円</div>
       </div>
-    `;
-  }).join('');
+    `).join('');
 }
 
-function openRecordFromList(dateStr) {
-  document.getElementById('currentDate').value = dateStr;
-  loadRecord(dateStr);
-  switchView('form');
-}
-
-/* ===== Kakeibo (Unified Household Ledger) ===== */
-function setKbPeriod(mode) {
-  kbPeriod = mode;
-  document.querySelectorAll('.filter-btn').forEach(b => {
-    if (b.id && b.id.startsWith('kbflt-')) b.classList.remove('active');
-  });
-  document.getElementById('kbflt-' + mode).classList.add('active');
-  renderKakeibo();
-}
-
-function addKakeiboDirectEntry() {
-  const dt = document.getElementById('kbDate').value || getTodayStr();
-  const tp = document.getElementById('kbType').value || 'expense';
-  const cat = document.getElementById('kbCategory').value || 'その他';
-  const title = document.getElementById('kbTitle').value.trim();
-  const amt = Number(document.getElementById('kbAmount').value) || 0;
-  if (!title || amt <= 0) {
-    alert('内容・支払先と金額（1円以上）を入力してください。');
-    return;
-  }
-  kakeiboDirect.unshift({
-    id: 'kb-' + Date.now(),
-    date: dt,
-    type: tp,
-    category: cat,
-    title: title,
-    amount: amt
-  });
-  saveKakeiboDirect();
-  document.getElementById('kbTitle').value = '';
-  document.getElementById('kbAmount').value = '';
-  renderKakeibo();
-}
-
-function removeKakeiboDirectEntry(id) {
-  kakeiboDirect = kakeiboDirect.filter(x => x.id !== id);
-  saveKakeiboDirect();
-  renderKakeibo();
-}
-
-function collectAllKakeiboRows() {
-  const rows = [];
-
-  kakeiboDirect.forEach(item => {
-    rows.push({
-      id: item.id,
-      date: item.date,
-      type: item.type,
-      category: item.category,
-      title: item.title,
-      amount: Number(item.amount) || 0,
-      source: 'direct'
-    });
-  });
-
-  Object.values(db).map(normalizeLegacyRecord).forEach(rec => {
-    (rec.shoppingCategories || []).forEach(c => {
-      (c.items || []).forEach(it => {
-        const p = Number(it.price) || 0;
-        if (p > 0) {
-          const storeTxt = c.store ? `(${c.store})` : '';
-          rows.push({
-            id: null,
-            date: rec.date,
-            type: 'expense',
-            category: c.category || 'その他',
-            title: `${it.name || '買物'} ${storeTxt}`.trim(),
-            amount: p,
-            source: 'shop'
-          });
-        }
-      });
-    });
-
-    (rec.events || []).forEach(ev => {
-      const p = Number(ev.amount) || 0;
-      if (p > 0 && ev.expCategory !== '支出なし') {
-        rows.push({
-          id: null,
-          date: rec.date,
-          type: 'expense',
-          category: ev.expCategory || '接待交際費',
-          title: `${ev.title || ev.eventType}${ev.partnerPlace ? ' / ' + ev.partnerPlace : ''}`,
-          amount: p,
-          source: 'event'
-        });
-      }
-    });
-
-    const tStats = getRecordTradeStats(rec);
-    if (tStats.hasPnL) {
-      if (tStats.totalPnL > 0) {
-        rows.push({
-          id: null,
-          date: rec.date,
-          type: 'income',
-          category: 'トレード利益',
-          title: `トレード損益 (${tStats.sessionCount}枠・${tStats.totalCount}回)`,
-          amount: tStats.totalPnL,
-          source: 'trade'
-        });
-      } else if (tStats.totalPnL < 0) {
-        rows.push({
-          id: null,
-          date: rec.date,
-          type: 'expense',
-          category: 'トレード損失',
-          title: `トレード損益 (${tStats.sessionCount}枠・${tStats.totalCount}回)`,
-          amount: Math.abs(tStats.totalPnL),
-          source: 'trade'
-        });
-      }
-    }
-  });
-
-  return rows.sort((a, b) => b.date.localeCompare(a.date));
-}
-
-function renderKakeibo() {
-  const { fromStr, toStr } = getDateBounds(kbPeriod);
-  const allRows = collectAllKakeiboRows().filter(r => {
-    if (fromStr && r.date < fromStr) return false;
-    if (toStr && r.date > toStr) return false;
-    return true;
-  });
-
-  document.getElementById('kbCountBadge').textContent = `${allRows.length}件`;
-
-  let incomeSum = 0;
-  let expenseSum = 0;
-  const catMap = {};
-
-  allRows.forEach(r => {
-    if (r.type === 'income') {
-      incomeSum += r.amount;
-    } else {
-      expenseSum += r.amount;
-      catMap[r.category] = (catMap[r.category] || 0) + r.amount;
-    }
-  });
-
-  const balance = incomeSum - expenseSum;
-  document.getElementById('kbTotalIncome').textContent = '+' + incomeSum.toLocaleString() + '円';
-  document.getElementById('kbTotalExpense').textContent = '-' + expenseSum.toLocaleString() + '円';
-  const balEl = document.getElementById('kbBalance');
-  balEl.textContent = (balance > 0 ? '+' : '') + balance.toLocaleString() + '円';
-  balEl.style.color = balance >= 0 ? '#16a34a' : '#dc2626';
-
-  const barsContainer = document.getElementById('kbCategoryBars');
-  const sortedCats = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
-  if (sortedCats.length === 0) {
-    barsContainer.innerHTML = '<div style="font-size:12px; color:#64748b;">対象期間の支出データはありません</div>';
-  } else {
-    const maxVal = sortedCats[0][1] || 1;
-    barsContainer.innerHTML = sortedCats.map(([catName, val]) => {
-      const pct = Math.max(4, Math.round((val / maxVal) * 100));
-      return `
-        <div class="kb-bar-row">
-          <div class="kb-bar-lbl">${escapeHtml(catName)}</div>
-          <div class="kb-bar-track"><div class="kb-bar-fill" style="width:${pct}%;"></div></div>
-          <div class="kb-bar-val">${val.toLocaleString()}円</div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  const listContainer = document.getElementById('kbListContainer');
-  if (allRows.length === 0) {
-    listContainer.innerHTML = '<div style="text-align:center; padding:16px; color:#64748b;">該当期間の収支レコードがありません</div>';
-    return;
-  }
-
-  const srcBadgeMap = {
-    direct: '<span class="kb-src-tag src-direct">家計簿直接</span>',
-    shop: '<span class="kb-src-tag src-shop">買い物連動</span>',
-    event: '<span class="kb-src-tag src-event">イベント連動</span>',
-    trade: '<span class="kb-src-tag src-trade">トレード連動</span>'
-  };
-
-  listContainer.innerHTML = allRows.map(r => {
-    const sign = r.type === 'income' ? '+' : '-';
-    const amtColor = r.type === 'income' ? '#16a34a' : '#dc2626';
-    const actionHtml = r.source === 'direct'
-      ? `<button type="button" class="btn-del" onclick="removeKakeiboDirectEntry('${r.id}')">削除</button>`
-      : `<button type="button" class="btn-sub" style="padding:4px 8px; font-size:11px;" onclick="openRecordFromList('${r.date}')">日次へ</button>`;
-
-    return `
-      <div class="kb-entry">
-        <div style="flex:1; min-width:0;">
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:2px;">
-            <span style="font-weight:700; font-size:13px; color:#334155;">${r.date}</span>
-            <span class="table-tag">${escapeHtml(r.category)}</span>
-            ${srcBadgeMap[r.source] || ''}
-          </div>
-          <div style="font-size:14px; font-weight:600; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-            ${escapeHtml(r.title)}
-          </div>
-        </div>
-        <div style="font-weight:800; font-size:15px; color:${amtColor}; white-space:nowrap;">
-          ${sign}${r.amount.toLocaleString()}円
-        </div>
-        <div>${actionHtml}</div>
-      </div>
-    `;
-  }).join('');
-}
-
-/* ===== Changelog Table Management ===== */
-function addChangelogEntry() {
-  const ver = document.getElementById('clVersion').value.trim();
-  const dt = document.getElementById('clDate').value || getTodayStr();
-  const tp = document.getElementById('clType').value || '機能追加';
-  const note = document.getElementById('clNote').value.trim();
-  if (!ver || !note) {
-    alert('バージョン番号と更新内容を入力してください。');
-    return;
-  }
-  userChangelogs.unshift({
-    id: 'usr-' + Date.now(),
-    version: ver,
-    date: dt,
-    type: tp,
-    isSystem: false,
-    note: note
-  });
-  saveChangelogs();
-  document.getElementById('clVersion').value = '';
-  document.getElementById('clNote').value = '';
-  renderChangelog();
-}
-
-function removeChangelogEntry(id) {
-  userChangelogs = userChangelogs.filter(item => item.id !== id);
-  saveChangelogs();
-  renderChangelog();
-}
-
-function renderChangelog() {
-  const allEntries = [...userChangelogs, ...BUILTIN_CHANGELOG];
-  document.getElementById('clCountBadge').textContent = `${allEntries.length}件`;
-  const container = document.getElementById('changelogListContainer');
-  container.innerHTML = allEntries.map(item => {
-    const tagCls = item.type === '不具合修正' ? 'fix' : (item.type === '機能追加' ? 'feat' : '');
-    const delBtn = item.isSystem
-      ? ''
-      : `<button type="button" class="btn-del" onclick="removeChangelogEntry('${item.id}')">削除</button>`;
-    return `
-      <div class="cl-item ${item.isSystem ? '' : 'user-added'}">
-        <div class="cl-header">
-          <div style="display:flex; align-items:center; gap:6px;">
-            <span class="cl-ver">${escapeHtml(item.version)}</span>
-            <span class="cl-tag ${tagCls}">${escapeHtml(item.type)}</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="cl-date">${escapeHtml(item.date)}</span>
-            ${delBtn}
-          </div>
-        </div>
-        <div class="cl-body">${escapeHtml(item.note)}</div>
-      </div>
-    `;
-  }).join('');
-}
-
-/* ===== JSON Export / Import ===== */
+// ==================== JSONバックアップ・復元 ====================
 function exportJSON() {
-  const payload = {
-    _meta: { app: 'toshio_life_management_db', version: 'v5.2', exportedAt: new Date().toISOString() },
-    records: db,
-    kakeiboDirect: kakeiboDirect,
-    changelog: userChangelogs
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
+  const blob = new Blob([JSON.stringify(allRecords, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
-  a.href = url;
+  a.href = URL.createObjectURL(blob);
   a.download = `life_management_backup_${getTodayStr()}.json`;
   a.click();
-  URL.revokeObjectURL(url);
 }
 
-function importJSON(e) {
-  const file = e.target.files[0];
+function importJSON(event) {
+  const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = (ev) => {
+  reader.onload = (e) => {
     try {
-      const imported = JSON.parse(ev.target.result);
-      const recMap = (imported && imported.records && typeof imported.records === 'object') ? imported.records : imported;
-      Object.keys(recMap).forEach(k => {
-        if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
-          db[k] = normalizeLegacyRecord(recMap[k]);
-        }
-      });
-      if (imported && Array.isArray(imported.kakeiboDirect)) {
-        const existingKbIds = new Set(kakeiboDirect.map(x => x.id));
-        imported.kakeiboDirect.forEach(x => {
-          if (x && x.id && !existingKbIds.has(x.id)) {
-            kakeiboDirect.push(x);
-          }
+      const imported = JSON.parse(e.target.result);
+      let count = 0;
+      if (Array.isArray(imported)) {
+        imported.forEach(item => {
+          if (item.date) { allRecords[item.date] = migrateRecord(item); count++; }
         });
-        saveKakeiboDirect();
-      }
-      if (imported && Array.isArray(imported.changelog)) {
-        const existingIds = new Set(userChangelogs.map(c => c.id));
-        imported.changelog.forEach(c => {
-          if (c && c.id && !existingIds.has(c.id)) {
-            userChangelogs.push(c);
-          }
+      } else if (typeof imported === 'object' && imported !== null) {
+        Object.keys(imported).forEach(k => {
+          allRecords[k] = migrateRecord(imported[k]);
+          count++;
         });
-        saveChangelogs();
       }
-      saveDB();
+      saveAllStorage();
+      loadRecordByDate(document.getElementById('recDate').value);
       renderList();
-      renderKakeibo();
-      renderChangelog();
-      loadRecord(document.getElementById('currentDate').value);
-      alert('JSONバックアップからデータを復元しました。');
-    } catch(err) {
-      alert('ファイルの読み込みに失敗しました: ' + err.message);
+      showToast(`📥 ${count}日分のデータを復元しました`);
+    } catch (err) {
+      alert('JSONファイルの読み込みに失敗しました');
     }
   };
   reader.readAsText(file);
-  e.target.value = '';
 }
 
 function escapeHtml(str) {
-  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-  return String(str).replace(/[&<>"']/g, function(m) { return map[m]; });
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
-
-init();
 </script>
 </body>
 </html>

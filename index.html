@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1e3a8a">
-<title>自分専用 ライフマネジメント DB (v5.3)</title>
+<title>MLF - 自分専用 ライフマネジメント DB (v5.4)</title>
 <style>
   :root {
     --primary: #1e3a8a;
@@ -37,7 +37,17 @@
   .save-status { font-size: 11px; color: #bbf7d0; font-weight: 600; }
 
   /* 上段：大きめメイン画面切り替えボタン */
-  .nav-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .nav-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .nav-tab.trade-launch {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    border-color: #7dd3fc;
+    color: #fff;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  @media (max-width: 540px) {
+    .nav-tabs { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .browser-tabs-wrap { top: 132px; }
+  }
   .nav-tab {
     padding: 11px 4px; border: 1px solid rgba(255,255,255,0.25); border-radius: 8px;
     background: rgba(255,255,255,0.16); color: #fff; font-weight: 800; font-size: 13.5px;
@@ -411,7 +421,7 @@
 
 <header>
   <div class="header-top">
-    <div class="header-title">🧭 自分専用 ライフマネジメント DB <span class="badge-v5">v5.3</span></div>
+    <div class="header-title">🧭 MLF ライフマネジメント DB <span class="badge-v5">v5.4</span></div>
     <div class="save-status" id="saveStatus">● 読み込み中...</div>
   </div>
   <!-- 上段：大きめメイン画面切り替えボタン -->
@@ -419,6 +429,7 @@
     <button type="button" class="nav-tab active" onclick="switchView('form')">フォーム</button>
     <button type="button" class="nav-tab" onclick="switchView('list')">リスト</button>
     <button type="button" class="nav-tab" onclick="switchView('kakeibo')">家計簿</button>
+    <button type="button" class="nav-tab trade-launch" onclick="openTradeReport()">📈 トレード</button>
     <button type="button" class="nav-tab" onclick="switchView('changelog')">更新履歴</button>
     <button type="button" class="nav-tab" onclick="switchView('schema')">DB定義</button>
   </div>
@@ -750,7 +761,7 @@
       <div class="card" id="fg-tradeSessions">
         <div class="card-title">
           <span>5. トレード記録（セッション一塊明細・家計簿連動）</span>
-          <span class="table-tag">子: トレードセッション</span>
+          <button type="button" class="btn btn-primary" style="padding:6px 11px; font-size:12.5px;" onclick="openTradeReport()">📈 トレードレポートを開く</button>
         </div>
 
         <div class="trade-summary-grid">
@@ -1019,6 +1030,14 @@ const CHANGELOG_KEY = 'toshio_lifelog_changelog_v1';
 const LEGACY_KEYS = ['toshio_lifelog_db_v4', 'toshio_daily_lifelog_v3'];
 
 const BUILTIN_CHANGELOG = [
+  {
+    id: 'sys-v5.4',
+    version: 'v5.4',
+    date: '2026-12-16',
+    type: '機能追加',
+    isSystem: true,
+    note: '・上段メインナビゲーションバーおよび「投資・買物」パネルに独立モジュール「📈 トレードレポート（trade_report.html）」のワンタップ起動ボタンを組み込み\n・トレードレポート側で記録したセッション損益（toshio_daily_lifelog_v4）をMLF本体のリスト・家計簿へリアルタイム自動連動'
+  },
   {
     id: 'sys-v5.3',
     version: 'v5.3',
@@ -2660,7 +2679,12 @@ function setBtnVal(field, val, tone = null) {
   });
 }
 
-/* ===== View Switching & List Filtering ===== */
+/* ===== View Switching & External Module Launch ===== */
+function openTradeReport() {
+  saveCurrentRecord();
+  window.location.href = './trade_report.html';
+}
+
 function switchView(viewName) {
   document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));

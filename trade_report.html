@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f172a">
-<title>トレードレポート (v0.7) - MLF 連携</title>
+<title>トレードレポート (v0.8) - MLM 連携</title>
 <style>
   :root {
     --primary: #0f172a;
@@ -60,7 +60,7 @@
     background: #fff; border: 1px solid var(--border); border-radius: 10px;
     padding: 10px 6px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
   }
-  .sum-val { font-size: 16px; font-weight: 800; color: var(--primary-sub); }
+  .sum-val { font-size: 15.5px; font-weight: 800; color: var(--primary-sub); }
   .sum-lbl { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 2px; }
 
   .feedback-banner {
@@ -97,7 +97,6 @@
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   }
   .btn-primary { background: var(--primary-sub); color: #fff; }
-  .btn-accent { background: var(--accent); color: #fff; }
   .btn-success {
     background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
     color: #fff; font-weight: 800; box-shadow: 0 2px 5px rgba(22,163,74,0.3);
@@ -124,10 +123,13 @@
     background: var(--auto-bg); border-color: var(--auto-border);
   }
   .session-head {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px dashed #cbd5e1; gap: 6px; flex-wrap: wrap;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed #cbd5e1; gap: 8px;
   }
-  .session-title { font-weight: 800; font-size: 14.5px; color: var(--primary-sub); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .session-title {
+    font-weight: 800; font-size: 14.5px; color: var(--primary-sub);
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0;
+  }
   .pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 800; background: #dbeafe; color: #1e40af; }
   .pill.win { background: var(--win-bg); color: var(--win); }
   .pill.lose { background: var(--lose-bg); color: var(--lose); }
@@ -145,7 +147,10 @@
   .wl-box { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .wl-unit { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
   .wl-unit input { text-align: center; font-weight: 800; padding: 6px 4px; }
-  .btn-del { background: #fee2e2; color: #b91c1c; border: none; border-radius: 5px; padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .btn-del {
+    background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 6px;
+    padding: 5px 10px; font-size: 12.5px; font-weight: 800; cursor: pointer; flex-shrink: 0; white-space: nowrap;
+  }
   .btn-add-dashed {
     width: 100%; padding: 9px; border: 2px dashed var(--accent); background: #eff6ff;
     color: var(--primary-sub); font-weight: 800; font-size: 13.5px; border-radius: 8px; cursor: pointer; margin-top: 4px;
@@ -170,10 +175,10 @@
 
 <header>
   <div class="header-top">
-    <div class="header-title">📈 トレードレポート <span class="badge-ver">v0.7 セッション版</span></div>
-    <div class="save-status" id="saveStatus">● MLF 連動保存済</div>
+    <div class="header-title">📈 トレードレポート <span class="badge-ver">v0.8 セッション版</span></div>
+    <div class="save-status" id="saveStatus">● MLM 連動保存済</div>
   </div>
-  <div class="header-sub">MLF連携モジュール（保存先：toshio_daily_lifelog_v4）</div>
+  <div class="header-sub">MLM連携モジュール（保存先：toshio_daily_lifelog_v4）</div>
 </header>
 
 <div class="container">
@@ -189,7 +194,7 @@
   <div class="summary-grid">
     <div class="sum-box">
       <div class="sum-val" id="sumPnL">0 円</div>
-      <div class="sum-lbl">本日の合計損益（MLF家計簿連動）</div>
+      <div class="sum-lbl">本日の合計損益（MLM家計簿連動）</div>
     </div>
     <div class="sum-box">
       <div class="sum-val" id="sumWinRate">--</div>
@@ -197,7 +202,7 @@
     </div>
     <div class="sum-box">
       <div class="sum-val" id="sumSessions">0 セッション</div>
-      <div class="sum-lbl">セッション数 / 総決済</div>
+      <div class="sum-lbl">エントリー / 決済回数</div>
     </div>
   </div>
 
@@ -207,21 +212,20 @@
   <div class="card">
     <div class="card-title">
       <span>① トレード分析結果（チャットからコピーして貼り付け）</span>
-      <span class="tag">セッション自動分割・損益計算</span>
+      <span class="tag">上書き更新・損益計算</span>
     </div>
 
-    <textarea id="analysisPasteBox" class="field-textarea" placeholder="チャットで数値化された解析データ（JSONまたはセッション明細テキスト）をここに貼り付けてください"></textarea>
+    <textarea id="analysisPasteBox" class="field-textarea" placeholder="チャットで数値化された解析データ（黒い枠のコピー内容）をここに貼り付けてください"></textarea>
 
     <div class="btn-row">
       <button type="button" class="btn btn-success" onclick="applyImportedAnalysisData()">📥 数字を取り込んで損益計算</button>
-      <button type="button" class="btn btn-accent" onclick="loadDec16ParsedData()">📊 12/16解析(+1,148円)</button>
       <button type="button" class="btn btn-sub" onclick="document.getElementById('analysisPasteBox').value=''">クリア</button>
     </div>
 
-    <!-- セッション一覧（1セッションごとに損益・勝敗・スタイル・メモを管理） -->
+    <!-- セッション一覧（最新セッションが一番上に表示） -->
     <div class="session-list-wrap" id="sessionsSectionWrap">
       <div style="font-size:13px; font-weight:800; color:#1e3a8a; margin-bottom:8px;">
-        📋 セッション別トレード記録（1セッションごとの損益・勝敗）
+        📋 セッション別トレード記録（最新順・1セッションごとの損益）
       </div>
       <div id="sessionsContainer"></div>
       <button type="button" class="btn-add-dashed" onclick="addSession()">＋ 新しいセッションを手動追加</button>
@@ -350,19 +354,33 @@ function saveAll() {
   existing.tradeChatNote = document.getElementById('tradeChatNote').value;
   existing.tradeEntryBasis = document.getElementById('entryBasis').value;
   existing.tradeWinFactors = document.getElementById('winFactors').value;
-  existing.tradeLoseFactors = document.getElementById('loseFactors').value;
+  existing.tradeLoseFactors = document.getElementById('tradeLoseFactors').value;
 
   db[dateStr] = existing;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 
   const st = document.getElementById('saveStatus');
-  st.textContent = '● MLF保存済 (' + new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit', second:'2-digit'}) + ')';
+  st.textContent = '● MLM保存済 (' + new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit', second:'2-digit'}) + ')';
 }
 
 function normalizeText(str) {
   return String(str || '')
     .replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
     .replace(/，/g, ',').replace(/－/g, '-').replace(/＋/g, '+').replace(/：/g, ':');
+}
+
+function upsertSessionsToTop(newList) {
+  newList.forEach(item => {
+    const dupIdx = sessions.findIndex(existing =>
+      (existing.splitReason && item.splitReason && existing.splitReason === item.splitReason) ||
+      (existing.note && item.note && existing.note === item.note)
+    );
+    if (dupIdx !== -1) {
+      sessions.splice(dupIdx, 1);
+    }
+  });
+  sessions = newList.concat(sessions);
+  autoHighlightedIdx = 0;
 }
 
 /* ===== 【フィールド1】チャット解析データの取り込み ＆ セッション化 ===== */
@@ -383,26 +401,30 @@ function applyImportedAnalysisData() {
         loadTradeDate(parsed.date);
       }
       if (Array.isArray(parsed.sessions) && parsed.sessions.length > 0) {
-        const addedSessions = parsed.sessions.map(s => ({
-          slot: s.slot || mapTimeToSlot(s.startTime || '09:00'),
-          style: s.style || 'デイトレ標準＋秒スキャ',
-          symbol: s.symbol || '日経225マイクロ',
-          customSymbol: '',
-          count: Number(s.count) || ((Number(s.wins) || 0) + (Number(s.losses) || 0)) || 1,
-          wins: s.wins !== undefined ? s.wins : '',
-          losses: s.losses !== undefined ? s.losses : '',
-          side: s.side || '売り',
-          result: s.result || ((Number(s.pnl) || 0) > 0 ? '勝ち' : ((Number(s.pnl) || 0) < 0 ? '負け' : '引分')),
-          pnl: s.pnl !== undefined ? Number(s.pnl) : '',
-          splitReason: s.splitReason || 'チャット解析セッション',
-          isAutoImported: true,
-          note: s.note || ''
-        }));
-        sessions = sessions.concat(addedSessions);
-        autoHighlightedIdx = sessions.length - 1;
+        const addedSessions = parsed.sessions.map(s => {
+          const settleCnt = Number(s.count) || ((Number(s.wins) || 0) + (Number(s.losses) || 0)) || 1;
+          const entryCnt = Number(s.entryCount) || settleCnt;
+          return {
+            slot: s.slot || mapTimeToSlot(s.startTime || '09:00'),
+            style: s.style || 'デイトレ標準＋秒スキャ',
+            symbol: s.symbol || '日経225マイクロ',
+            customSymbol: '',
+            entryCount: entryCnt,
+            count: settleCnt,
+            wins: s.wins !== undefined ? s.wins : '',
+            losses: s.losses !== undefined ? s.losses : '',
+            side: s.side || '売り',
+            result: s.result || ((Number(s.pnl) || 0) > 0 ? '勝ち' : ((Number(s.pnl) || 0) < 0 ? '負け' : '引分')),
+            pnl: s.pnl !== undefined ? Number(s.pnl) : '',
+            splitReason: s.splitReason || 'チャット解析セッション',
+            isAutoImported: true,
+            note: s.note || ''
+          };
+        });
+        upsertSessionsToTop(addedSessions);
         renderSessions();
         saveAll();
-        showBanner(`✅ ${addedSessions.length}セッションをトレードレポートへ反映しました！`);
+        showBanner(`✅ ${addedSessions.length}セッションを先頭に反映しました（重複は自動上書き）！`);
         return;
       }
       if (Array.isArray(parsed.executions) && parsed.executions.length > 0) {
@@ -421,16 +443,18 @@ function applyImportedAnalysisData() {
     const norm = normalizeText(rawInput);
     const lines = norm.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
-    // 「セッション#1 (09:35~09:37) ... 1勝3敗 -12円」形式のチェック
     const sessionLines = lines.filter(l => /セッション/.test(l) && /([+-]?\d[\d,]*)\s*円/.test(l));
     if (sessionLines.length > 0) {
       const parsedSessions = sessionLines.map((line, i) => {
         const timeM = line.match(/(\d{1,2}:\d{2})/);
         const wlM = line.match(/(\d+)勝\s*(\d+)敗/);
         const pnlM = line.match(/([+-]?\d[\d,]*)\s*円/);
+        const entryM = line.match(/エントリー\s*(\d+)回/);
         const pnlVal = pnlM ? Number(pnlM[1].replace(/,/g, '')) : 0;
         const wVal = wlM ? Number(wlM[1]) : (pnlVal > 0 ? 1 : 0);
         const lVal = wlM ? Number(wlM[2]) : (pnlVal < 0 ? 1 : 0);
+        const settleVal = (wVal + lVal) || 1;
+        const entryVal = entryM ? Number(entryM[1]) : settleVal;
         const symVal = /ミニ/.test(line) ? '日経225ミニ' : (/USD|ドル/i.test(line) ? 'USD/JPY' : '日経225マイクロ');
         const sideVal = /買い/.test(line) && !/売り/.test(line) ? '買い' : (/売り/.test(line) && !/買い/.test(line) ? '売り' : '両方');
 
@@ -439,7 +463,8 @@ function applyImportedAnalysisData() {
           style: 'デイトレ標準＋秒スキャ',
           symbol: symVal,
           customSymbol: '',
-          count: (wVal + lVal) || 1,
+          entryCount: entryVal,
+          count: settleVal,
           wins: wVal,
           losses: lVal,
           side: sideVal,
@@ -451,11 +476,10 @@ function applyImportedAnalysisData() {
         };
       });
 
-      sessions = sessions.concat(parsedSessions);
-      autoHighlightedIdx = sessions.length - 1;
+      upsertSessionsToTop(parsedSessions);
       renderSessions();
       saveAll();
-      showBanner(`✅ ${parsedSessions.length}セッションをトレードレポートへ反映しました！`);
+      showBanner(`✅ ${parsedSessions.length}セッションを先頭に反映しました！`);
       return;
     }
 
@@ -496,30 +520,6 @@ function applyImportedAnalysisData() {
   } catch (err) {
     showBanner(`⚠️ データ読込エラー: ${err.message}`, true);
   }
-}
-
-function loadDec16ParsedData() {
-  const targetDate = '2026-12-16';
-  document.getElementById('currentDate').value = targetDate;
-  loadTradeDate(targetDate);
-
-  rawExecutions = [
-    { time: '09:35', symbol: '日経225マイクロ', side: '売り', action: '新規', pnl: 0, isMiss: false },
-    { time: '09:35', symbol: '日経225マイクロ', side: '売り', action: '新規', pnl: 0, isMiss: false },
-    { time: '09:36', symbol: '日経225マイクロ', side: '売り', action: '利確', pnl: 156, isMiss: false },
-    { time: '09:36', symbol: '日経225マイクロ', side: '売り', action: '損切', pnl: -22, isMiss: false },
-    { time: '09:36', symbol: '日経225マイクロ', side: '売り', action: '損切', pnl: -22, isMiss: false },
-    { time: '09:37', symbol: '日経225マイクロ', side: '売り', action: '新規', pnl: 0, isMiss: false },
-    { time: '09:37', symbol: '日経225マイクロ', side: '売り', action: '損切', pnl: -444, isMiss: false },
-    { time: '09:37', symbol: '日経225マイクロ', side: '売り', action: '損切', pnl: -744, isMiss: false },
-    { time: '09:47', symbol: '日経225マイクロ', side: '売り', action: '新規', pnl: 0, isMiss: false },
-    { time: '09:48', symbol: '日経225マイクロ', side: '売り', action: '利確', pnl: 356, isMiss: false },
-    { time: '09:48', symbol: '日経225マイクロ', side: '売り', action: '損切', pnl: -1044, isMiss: false },
-    { time: '09:50', symbol: '日経225マイクロ', side: '売り', action: '新規', pnl: 0, isMiss: false },
-    { time: '09:50', symbol: '日経225マイクロ', side: '売り', action: '利確', pnl: 956, isMiss: false },
-    { time: '09:51', symbol: '日経225マイクロ', side: '売り', action: '利確', pnl: 1956, isMiss: false }
-  ];
-  autoGroupExecutionsToSessions(true);
 }
 
 function timeToMinutes(hhmm) {
@@ -598,15 +598,18 @@ function autoGroupExecutionsToSessions(replaceExistingAuto = true) {
     let losses = 0;
     let totalPnL = 0;
     let settledCount = 0;
+    let entryCount = 0;
 
     g.items.forEach(it => {
       const p = Number(it.pnl) || 0;
       totalPnL += p;
-      if (it.action === '利確' || p > 0) { wins++; settledCount++; }
+      if (it.action === '新規') { entryCount++; }
+      else if (it.action === '利確' || p > 0) { wins++; settledCount++; }
       else if (it.action === '損切' || p < 0) { losses++; settledCount++; }
     });
 
     const tradeCount = settledCount > 0 ? settledCount : g.items.length;
+    const finalEntryCount = entryCount > 0 ? entryCount : tradeCount;
     const durationMins = (timeToMinutes(g.endTime) || 0) - (timeToMinutes(g.startTime) || 0);
     const estimatedStyle = durationMins <= 5 ? '秒スキャ' : (durationMins <= 30 ? 'デイトレ標準＋秒スキャ' : 'デイトレ標準');
 
@@ -619,6 +622,7 @@ function autoGroupExecutionsToSessions(replaceExistingAuto = true) {
       style: estimatedStyle,
       symbol: g.symbol,
       customSymbol: '',
+      entryCount: finalEntryCount,
       count: tradeCount,
       wins: wins,
       losses: losses,
@@ -627,29 +631,30 @@ function autoGroupExecutionsToSessions(replaceExistingAuto = true) {
       pnl: totalPnL,
       splitReason: g.splitReason,
       isAutoImported: true,
-      note: `[${g.startTime}〜${g.endTime}] ${g.splitReason} / 決済${tradeCount}回`
+      note: `[${g.startTime}〜${g.endTime}] ${g.splitReason} / エントリー${finalEntryCount}回・決済${tradeCount}回`
     };
   });
 
   if (replaceExistingAuto) {
-    sessions = sessions.filter(s => !s.isAutoImported).concat(generatedSessions);
+    sessions = generatedSessions.concat(sessions.filter(s => !s.isAutoImported));
   } else {
-    sessions = sessions.concat(generatedSessions);
+    sessions = generatedSessions.concat(sessions);
   }
 
-  autoHighlightedIdx = sessions.length - 1;
+  autoHighlightedIdx = 0;
   renderSessions();
   saveAll();
-  showBanner(`✅ ${generatedSessions.length}セッションに自動分割し、損益計算を完了しました！`);
+  showBanner(`✅ ${generatedSessions.length}セッションを先頭に反映し、損益計算を完了しました！`);
 }
 
 /* ===== セッション一覧の描画・編集 ===== */
 function addSession(prefill = null) {
-  sessions.push(prefill || {
+  sessions.unshift(prefill || {
     slot: '9時〜10時（寄り付き）',
     style: 'デイトレ標準＋秒スキャ',
     symbol: '日経225マイクロ',
     customSymbol: '',
+    entryCount: 1,
     count: 1,
     wins: '',
     losses: '',
@@ -659,6 +664,7 @@ function addSession(prefill = null) {
     splitReason: '',
     note: ''
   });
+  autoHighlightedIdx = 0;
   renderSessions();
   saveAll();
 }
@@ -693,12 +699,13 @@ function renderSessions() {
       const resBadge = s.result === '勝ち' ? '<span class="pill win">勝ち</span>' : (s.result === '負け' ? '<span class="pill lose">負け</span>' : '');
       const reasonBadge = s.splitReason ? `<span class="pill reason">${escapeHtml(s.splitReason)}</span>` : '';
       const autoCls = (idx === autoHighlightedIdx) ? 'auto-filled' : '';
+      const entryVal = (s.entryCount !== undefined && s.entryCount !== null && s.entryCount !== '') ? s.entryCount : (s.count || 1);
 
       return `
         <div class="session-card ${autoCls}">
           <div class="session-head">
             <div class="session-title">
-              <span>セッション #${idx + 1}</span>
+              <span>セッション #${sessions.length - idx}</span>
               <span class="pill">${escapeHtml(s.style || '未選択')}</span>
               ${resBadge}
               ${reasonBadge}
@@ -721,11 +728,18 @@ function renderSessions() {
             </div>
           </div>
 
-          <div class="grid-3">
+          <div class="grid-2">
             <div>
-              <label class="field-label">決済回数</label>
+              <label class="field-label">エントリー回数（新規約定）</label>
+              <input type="number" min="1" value="${entryVal}" onchange="updateSession(${idx}, 'entryCount', Number(this.value)||1)">
+            </div>
+            <div>
+              <label class="field-label">決済回数（分割決済含む）</label>
               <input type="number" min="1" value="${s.count || 1}" onchange="updateSession(${idx}, 'count', Number(this.value)||1)">
             </div>
+          </div>
+
+          <div class="grid-2">
             <div>
               <label class="field-label">勝敗内訳（何勝何敗）</label>
               <div class="wl-box">
@@ -768,9 +782,12 @@ function renderSessions() {
 }
 
 function updateSummary() {
-  let totalCount = 0, totalPnL = 0, totalWins = 0, totalLosses = 0;
+  let totalEntries = 0, totalCount = 0, totalPnL = 0, totalWins = 0, totalLosses = 0;
   sessions.forEach(s => {
-    totalCount += Number(s.count) || 0;
+    const c = Number(s.count) || 0;
+    const e = (s.entryCount !== undefined && s.entryCount !== null && s.entryCount !== '') ? (Number(s.entryCount) || 0) : c;
+    totalEntries += e;
+    totalCount += c;
     totalWins += Number(s.wins) || 0;
     totalLosses += Number(s.losses) || 0;
     if (s.pnl !== '' && s.pnl !== null && !isNaN(Number(s.pnl))) {
@@ -778,7 +795,7 @@ function updateSummary() {
     }
   });
 
-  document.getElementById('sumSessions').textContent = `${sessions.length} セッション / ${totalCount}回`;
+  document.getElementById('sumSessions').textContent = `入${totalEntries}回 / 決${totalCount}回`;
 
   const pnlEl = document.getElementById('sumPnL');
   pnlEl.textContent = `${totalPnL > 0 ? '+' : ''}${totalPnL.toLocaleString()} 円`;

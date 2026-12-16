@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f172a">
-<title>トレードレポート (v0.8) - MLM 連携</title>
+<title>トレードレポート (v0.9) - MLM 連携</title>
 <style>
   :root {
     --primary: #0f172a;
@@ -31,14 +31,22 @@
   }
   header {
     background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
-    color: #fff; padding: 12px 14px; position: sticky; top: 0; z-index: 120;
+    color: #fff; padding: 10px 14px; position: sticky; top: 0; z-index: 120;
     box-shadow: 0 2px 8px rgba(0,0,0,0.2);
   }
   .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .header-title { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 6px; }
-  .badge-ver { background: #38bdf8; color: #0f172a; font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 800; }
-  .save-status { font-size: 11px; color: #bbf7d0; font-weight: 600; }
-  .header-sub { font-size: 11.5px; color: #cbd5e1; margin-top: 3px; }
+  .header-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn-back-mlm {
+    background: #ffffff; color: #0f172a; border: none; border-radius: 7px;
+    padding: 6px 10px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-back-mlm:active { background: #e2e8f0; }
+  .header-title { font-weight: 800; font-size: 15.5px; display: flex; align-items: center; gap: 6px; }
+  .badge-ver { background: #38bdf8; color: #0f172a; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 800; }
+  .save-status { font-size: 11px; color: #bbf7d0; font-weight: 600; white-space: nowrap; }
+  .header-sub { font-size: 11px; color: #cbd5e1; margin-top: 4px; }
 
   .container { max-width: 760px; margin: 0 auto; padding: 12px; }
 
@@ -175,8 +183,11 @@
 
 <header>
   <div class="header-top">
-    <div class="header-title">📈 トレードレポート <span class="badge-ver">v0.8 セッション版</span></div>
-    <div class="save-status" id="saveStatus">● MLM 連動保存済</div>
+    <div class="header-left">
+      <button type="button" class="btn-back-mlm" onclick="backToMLM()">◀ MLMへ戻る</button>
+      <div class="header-title">📈 トレードレポート <span class="badge-ver">v0.9</span></div>
+    </div>
+    <div class="save-status" id="saveStatus">● MLM連動済</div>
   </div>
   <div class="header-sub">MLM連携モジュール（保存先：toshio_daily_lifelog_v4）</div>
 </header>
@@ -201,7 +212,7 @@
       <div class="sum-lbl">勝敗・勝率</div>
     </div>
     <div class="sum-box">
-      <div class="sum-val" id="sumSessions">0 セッション</div>
+      <div class="sum-val" id="sumSessions">入0回 / 決0回</div>
       <div class="sum-lbl">エントリー / 決済回数</div>
     </div>
   </div>
@@ -291,6 +302,11 @@ let sessions = [];
 let rawExecutions = [];
 let autoHighlightedIdx = -1;
 
+function backToMLM() {
+  saveAll();
+  window.location.href = './index.html';
+}
+
 function init() {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
@@ -354,13 +370,13 @@ function saveAll() {
   existing.tradeChatNote = document.getElementById('tradeChatNote').value;
   existing.tradeEntryBasis = document.getElementById('entryBasis').value;
   existing.tradeWinFactors = document.getElementById('winFactors').value;
-  existing.tradeLoseFactors = document.getElementById('tradeLoseFactors').value;
+  existing.tradeLoseFactors = document.getElementById('loseFactors').value;
 
   db[dateStr] = existing;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 
   const st = document.getElementById('saveStatus');
-  st.textContent = '● MLM保存済 (' + new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit', second:'2-digit'}) + ')';
+  st.textContent = '● 保存済 (' + new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'}) + ')';
 }
 
 function normalizeText(str) {
@@ -392,7 +408,6 @@ function applyImportedAnalysisData() {
   }
 
   try {
-    // 1. JSON形式（チャット出力データ）の解析
     const jsonMatch = rawInput.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
@@ -439,7 +454,6 @@ function applyImportedAnalysisData() {
       }
     }
 
-    // 2. テキスト形式（セッション行 または 約定明細行）からの抽出
     const norm = normalizeText(rawInput);
     const lines = norm.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
@@ -483,7 +497,6 @@ function applyImportedAnalysisData() {
       return;
     }
 
-    // 約定明細行からの抽出
     const extracted = [];
     let defaultSymbol = /ミニ/.test(norm) ? '日経225ミニ' : '日経225マイクロ';
     lines.forEach(line => {

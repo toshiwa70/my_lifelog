@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f172a">
+<title>トレードレポート (v0.7) - MLF 連携</title>
+<style>
+  :root {
+    --primary: #0f172a;
+    --primary-sub: #1e3a8a;
+    --accent: #0284c7;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+    --win: #16a34a;
+    --win-bg: #dcfce7;
+    --lose: #dc2626;
+    --lose-bg: #fee2e2;
+    --auto-bg: #fef9c3;
+    --auto-border: #eab308;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5; padding-bottom: 48px;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff; padding: 12px 14px; position: sticky; top: 0; z-index: 120;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .header-title { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 6px; }
+  .badge-ver { background: #38bdf8; color: #0f172a; font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 800; }
+  .save-status { font-size: 11px; color: #bbf7d0; font-weight: 600; }
+  .header-sub { font-size: 11.5px; color: #cbd5e1; margin-top: 3px; }
+
+  .container { max-width: 760px; margin: 0 auto; padding: 12px; }
+
+  .rec-nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: #fff; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 10px;
+  }
+  .rec-nav button {
+    padding: 7px 11px; border: 1px solid var(--border); background: #f8fafc;
+    border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 13px;
+  }
+  .rec-nav input[type="date"] {
+    padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 15px; font-weight: 800; color: var(--primary-sub);
+  }
+
+  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .sum-box {
+    background: #fff; border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 6px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .sum-val { font-size: 16px; font-weight: 800; color: var(--primary-sub); }
+  .sum-lbl { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+
+  .feedback-banner {
+    display: none;
+    margin-bottom: 12px;
+    padding: 8px 11px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+  }
+  .feedback-banner.warn {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #fde047;
+  }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .card-title {
+    font-weight: 800; font-size: 15px; color: var(--primary-sub);
+    border-bottom: 2px solid #eff6ff; padding-bottom: 7px; margin: 0 0 10px 0;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .tag { font-size: 11px; background: #e2e8f0; color: #334155; padding: 2px 7px; border-radius: 4px; font-weight: 700; }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .btn {
+    padding: 10px 14px; border: none; border-radius: 8px; font-weight: 700; font-size: 13.5px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn-primary { background: var(--primary-sub); color: #fff; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-success {
+    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+    color: #fff; font-weight: 800; box-shadow: 0 2px 5px rgba(22,163,74,0.3);
+    flex: 1;
+  }
+  .btn-sub { background: #e2e8f0; color: #1e293b; }
+  .btn-mic { background: #dc2626; color: #fff; font-weight: 800; }
+  .btn-mic.recording { animation: pulse 1.2s infinite; background: #991b1b; }
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+
+  .field-textarea {
+    width: 100%; min-height: 88px; padding: 10px; border: 1.5px solid #93c5fd;
+    border-radius: 8px; font-size: 14px; line-height: 1.5; resize: vertical;
+    background: #fff; font-family: inherit; color: var(--text);
+  }
+
+  /* セッション別明細カード */
+  .session-list-wrap { margin-top: 14px; border-top: 1px dashed #cbd5e1; padding-top: 12px; }
+  .session-card {
+    background: #f8fafc; border: 1px solid #94a3b8; border-left: 5px solid var(--primary-sub);
+    border-radius: 10px; padding: 11px; margin-bottom: 10px; transition: background 0.3s;
+  }
+  .session-card.auto-filled {
+    background: var(--auto-bg); border-color: var(--auto-border);
+  }
+  .session-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px dashed #cbd5e1; gap: 6px; flex-wrap: wrap;
+  }
+  .session-title { font-weight: 800; font-size: 14.5px; color: var(--primary-sub); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 800; background: #dbeafe; color: #1e40af; }
+  .pill.win { background: var(--win-bg); color: var(--win); }
+  .pill.lose { background: var(--lose-bg); color: var(--lose); }
+  .pill.reason { background: #fef3c7; color: #92400e; border: 1px solid #fde047; }
+
+  .field-label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 3px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  @media (max-width: 540px) { .grid-3 { grid-template-columns: 1fr; } }
+
+  select, input[type="text"], input[type="number"], textarea {
+    width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 14px; background: #fff; font-family: inherit; color: var(--text);
+  }
+  .wl-box { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .wl-unit { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
+  .wl-unit input { text-align: center; font-weight: 800; padding: 6px 4px; }
+  .btn-del { background: #fee2e2; color: #b91c1c; border: none; border-radius: 5px; padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .btn-add-dashed {
+    width: 100%; padding: 9px; border: 2px dashed var(--accent); background: #eff6ff;
+    color: var(--primary-sub); font-weight: 800; font-size: 13.5px; border-radius: 8px; cursor: pointer; margin-top: 4px;
+  }
+
+  /* 根拠・勝因・敗因の3枠振り分け表示 */
+  .factor-stack { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+  .factor-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  @media (max-width: 560px) { .factor-grid-2 { grid-template-columns: 1fr; } }
+  .factor-card { border-radius: 8px; padding: 9px 10px; border: 1px solid; }
+  .factor-card.basis-box { background: #eff6ff; border-color: #93c5fd; }
+  .factor-card.win-box { background: #f0fdf4; border-color: #86efac; }
+  .factor-card.lose-box { background: #fef2f2; border-color: #fca5a5; }
+  .factor-head { font-weight: 800; font-size: 13px; margin-bottom: 5px; display: flex; align-items: center; gap: 5px; }
+  .factor-card.basis-box .factor-head { color: #1e40af; }
+  .factor-card.win-box .factor-head { color: #166534; }
+  .factor-card.lose-box .factor-head { color: #991b1b; }
+  .factor-card textarea { min-height: 64px; font-size: 13.5px; line-height: 1.45; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="header-title">📈 トレードレポート <span class="badge-ver">v0.7 セッション版</span></div>
+    <div class="save-status" id="saveStatus">● MLF 連動保存済</div>
+  </div>
+  <div class="header-sub">MLF連携モジュール（保存先：toshio_daily_lifelog_v4）</div>
+</header>
+
+<div class="container">
+
+  <div class="rec-nav">
+    <button type="button" onclick="changeDate(-1)">◀ 前日</button>
+    <input type="date" id="currentDate" onchange="loadTradeDate(this.value)">
+    <button type="button" onclick="goToday()">今日</button>
+    <button type="button" onclick="changeDate(1)">翌日 ▶</button>
+  </div>
+
+  <!-- 当日サマリー -->
+  <div class="summary-grid">
+    <div class="sum-box">
+      <div class="sum-val" id="sumPnL">0 円</div>
+      <div class="sum-lbl">本日の合計損益（MLF家計簿連動）</div>
+    </div>
+    <div class="sum-box">
+      <div class="sum-val" id="sumWinRate">--</div>
+      <div class="sum-lbl">勝敗・勝率</div>
+    </div>
+    <div class="sum-box">
+      <div class="sum-val" id="sumSessions">0 セッション</div>
+      <div class="sum-lbl">セッション数 / 総決済</div>
+    </div>
+  </div>
+
+  <div id="feedbackBanner" class="feedback-banner"></div>
+
+  <!-- 【フィールド1】トレード分析結果（チャットからコピーして貼り付け） -->
+  <div class="card">
+    <div class="card-title">
+      <span>① トレード分析結果（チャットからコピーして貼り付け）</span>
+      <span class="tag">セッション自動分割・損益計算</span>
+    </div>
+
+    <textarea id="analysisPasteBox" class="field-textarea" placeholder="チャットで数値化された解析データ（JSONまたはセッション明細テキスト）をここに貼り付けてください"></textarea>
+
+    <div class="btn-row">
+      <button type="button" class="btn btn-success" onclick="applyImportedAnalysisData()">📥 数字を取り込んで損益計算</button>
+      <button type="button" class="btn btn-accent" onclick="loadDec16ParsedData()">📊 12/16解析(+1,148円)</button>
+      <button type="button" class="btn btn-sub" onclick="document.getElementById('analysisPasteBox').value=''">クリア</button>
+    </div>
+
+    <!-- セッション一覧（1セッションごとに損益・勝敗・スタイル・メモを管理） -->
+    <div class="session-list-wrap" id="sessionsSectionWrap">
+      <div style="font-size:13px; font-weight:800; color:#1e3a8a; margin-bottom:8px;">
+        📋 セッション別トレード記録（1セッションごとの損益・勝敗）
+      </div>
+      <div id="sessionsContainer"></div>
+      <button type="button" class="btn-add-dashed" onclick="addSession()">＋ 新しいセッションを手動追加</button>
+    </div>
+  </div>
+
+  <!-- 【フィールド2】エントリー根拠・音声メモ ＆ 根拠・勝因・敗因の自動振り分け -->
+  <div class="card">
+    <div class="card-title">
+      <span>② エントリー根拠・音声メモ ＆ 勝因・敗因の自動振り分け</span>
+      <span class="tag">音声入力対応</span>
+    </div>
+
+    <textarea id="tradeChatNote" class="field-textarea" placeholder="🎤 マイクボタンを押して、エントリー根拠・環境認識・反省点を自由に話してください。&#10;例：板が厚かったから売りで入った。前半は損切りが遅れて微損になったけど、後半は戻り売りの根拠通りに引きつけて利確できた。" oninput="saveAll()"></textarea>
+
+    <div class="btn-row">
+      <button type="button" class="btn btn-mic" id="micBtn" onclick="toggleSpeech()">🎤 音声入力</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="analyzeAndDistributeNote(true)">✨ 根拠・勝因・敗因に自動振り分け</button>
+    </div>
+
+    <div class="factor-stack">
+      <div class="factor-card basis-box">
+        <div class="factor-head">🧭 エントリー根拠・環境認識</div>
+        <textarea id="entryBasis" placeholder="自動抽出されたエントリー根拠・相場認識が表示されます（手動編集も可）" oninput="saveAll()"></textarea>
+      </div>
+
+      <div class="factor-grid-2">
+        <div class="factor-card win-box">
+          <div class="factor-head">🏆 勝った要因（成功パターン）</div>
+          <textarea id="winFactors" placeholder="自動抽出された勝因が表示されます" oninput="saveAll()"></textarea>
+        </div>
+        <div class="factor-card lose-box">
+          <div class="factor-head">⚠️ 負けた要因（反省・改善点）</div>
+          <textarea id="loseFactors" placeholder="自動抽出された敗因が表示されます" oninput="saveAll()"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'toshio_daily_lifelog_v4';
+
+const TRADE_TIME_SLOTS = [
+  '9時〜10時（寄り付き）',
+  '10時〜11時',
+  '11時〜12時',
+  '12時〜13時',
+  '13時〜14時',
+  '14時〜15時（大引け）',
+  '16時〜21時（欧州時間）',
+  '21時〜24時（NY時間）',
+  '深夜・その他'
+];
+const TRADE_STYLES = ['秒スキャ', 'デイトレ標準', 'デイトレ標準＋秒スキャ', 'スイング'];
+const TRADE_SYMBOLS = ['日経225ミニ', '日経225マイクロ', 'USD/JPY', '日本株現物', 'その他'];
+const TRADE_SIDES = ['買い', '売り', '両方'];
+const TRADE_RESULTS = ['勝ち', '負け', '引分'];
+
+let db = {};
+let sessions = [];
+let rawExecutions = [];
+let autoHighlightedIdx = -1;
+
+function init() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try { db = JSON.parse(saved); } catch(e) { db = {}; }
+  }
+  const todayStr = getTodayStr();
+  document.getElementById('currentDate').value = todayStr;
+  loadTradeDate(todayStr);
+}
+
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function changeDate(delta) {
+  const cur = document.getElementById('currentDate').value || getTodayStr();
+  const d = new Date(cur + 'T00:00:00');
+  d.setDate(d.getDate() + delta);
+  const next = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  document.getElementById('currentDate').value = next;
+  loadTradeDate(next);
+}
+
+function goToday() {
+  const t = getTodayStr();
+  document.getElementById('currentDate').value = t;
+  loadTradeDate(t);
+}
+
+function showBanner(msg, isWarn = false) {
+  const el = document.getElementById('feedbackBanner');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = isWarn ? 'feedback-banner warn' : 'feedback-banner';
+  el.style.display = 'block';
+}
+
+function loadTradeDate(dateStr) {
+  autoHighlightedIdx = -1;
+  const el = document.getElementById('feedbackBanner');
+  if (el) el.style.display = 'none';
+
+  const rec = db[dateStr] || { date: dateStr };
+  sessions = Array.isArray(rec.tradeSessions) ? JSON.parse(JSON.stringify(rec.tradeSessions)) : [];
+  rawExecutions = Array.isArray(rec.tradeRawExecutions) ? JSON.parse(JSON.stringify(rec.tradeRawExecutions)) : [];
+
+  document.getElementById('tradeChatNote').value = rec.tradeChatNote || '';
+  document.getElementById('entryBasis').value = rec.tradeEntryBasis || '';
+  document.getElementById('winFactors').value = rec.tradeWinFactors || '';
+  document.getElementById('loseFactors').value = rec.tradeLoseFactors || '';
+
+  renderSessions();
+}
+
+function saveAll() {
+  const dateStr = document.getElementById('currentDate').value || getTodayStr();
+  const existing = db[dateStr] || { date: dateStr };
+  existing.tradeSessions = sessions;
+  existing.tradeRawExecutions = rawExecutions;
+  existing.tradeChatNote = document.getElementById('tradeChatNote').value;
+  existing.tradeEntryBasis = document.getElementById('entryBasis').value;
+  existing.tradeWinFactors = document.getElementById('winFactors').value;
+  existing.tradeLoseFactors = document.getElementById('loseFactors').value;
+
+  db[dateStr] = existing;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+
+  const st = document.getElementById('saveStatus');
+  st.textContent = '● MLF保存済 (' + new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit', second:'2-digit'}) + ')';
+}
+
+function normalizeText(str) {
+  return String(str || '')
+    .replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+    .replace(/，/g, ',').replace(/－/g, '-').replace(/＋/g, '+').replace(/：/g, ':');
+}
+
+/* ===== 【フィールド1】チャット解析データの取り込み ＆ セッション化 ===== */
+function applyImportedAnalysisData() {
+  const rawInput = document.getElementById('analysisPasteBox').value.trim();
+  if (!rawInput) {
+    showBanner('⚠️ 貼り付け欄が空です。チャットでコピーした解析データを貼り付けてください。', true);
+    return;
+  }
+
+  try {
+    // 1. JSON形式（チャット出力データ）の解析
+    const jsonMatch = rawInput.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      if (parsed.date) {
+        document.getElementById('currentDate').value = parsed.date;
+        loadTradeDate(parsed.date);
+      }
+      if (Array.isArray(parsed.sessions) && parsed.sessions.length > 0) {
+        const addedSessions = parsed.sessions.map(s => ({
+          slot: s.slot || mapTimeToSlot(s.startTime || '09:00'),
+          style: s.style || 'デイトレ標準＋秒スキャ',
+          symbol: s.symbol || '日経225マイクロ',
+          customSymbol: '',
+          count: Number(s.count) || ((Number(s.wins) || 0) + (Number(s.losses) || 0)) || 1,
+          wins: s.wins !== undefined ? s.wins : '',
+          losses: s.losses !== undefined ? s.losses : '',
+          side: s.side || '売り',
+          result: s.result || ((Number(s.pnl) || 0) > 0 ? '勝ち' : ((Number(s.pnl) || 0) < 0 ? '負け' : '引分')),
+          pnl: s.pnl !== undefined ? Number(s.pnl) : '',
+          splitReason: s.splitReason || 'チャット解析セッション',
+          isAutoImported: true,
+          note: s.note || ''
+        }));
+        sessions = sessions.concat(addedSessions);
+        autoHighlightedIdx = sessions.length - 1;
+        renderSessions();
+        saveAll();
+        showBanner(`✅ ${addedSessions.length}セッションをトレードレポートへ反映しました！`);
+        return;
+      }
+      if (Array.isArray(parsed.executions) && parsed.executions.length > 0) {
+        rawExecutions = parsed.executions;
+        autoGroupExecutionsToSessions(true);
+        return;
+      }
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        rawExecutions = parsed;
+        autoGroupExecutionsToSessions(true);
+        return;
+      }
+    }
+
+    // 2. テキスト形式（セッション行 または 約定明細行）からの抽出
+    const norm = normalizeText(rawInput);
+    const lines = norm.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+    // 「セッション#1 (09:35~09:37) ... 1勝3敗 -12円」形式のチェック
+    const sessionLines = lines.filter(l => /セッション/.test(l) && /([+-]?\d[\d,]*)\s*円/.test(l));
+    if (sessionLines.length > 0) {
+      const parsedSessions = sessionLines.map((line, i) => {
+        const timeM = line.match(/(\d{1,2}:\d{2})/);
+        const wlM = line.match(/(\d+)勝\s*(\d+)敗/);
+        const pnlM = line.match(/([+-]?\d[\d,]*)\s*円/);
+        const pnlVal = pnlM ? Number(pnlM[1].replace(/,/g, '')) : 0;
+        const wVal = wlM ? Number(wlM[1]) : (pnlVal > 0 ? 1 : 0);
+        const lVal = wlM ? Number(wlM[2]) : (pnlVal < 0 ? 1 : 0);
+        const symVal = /ミニ/.test(line) ? '日経225ミニ' : (/USD|ドル/i.test(line) ? 'USD/JPY' : '日経225マイクロ');
+        const sideVal = /買い/.test(line) && !/売り/.test(line) ? '買い' : (/売り/.test(line) && !/買い/.test(line) ? '売り' : '両方');
+
+        return {
+          slot: mapTimeToSlot(timeM ? timeM[1] : '09:00'),
+          style: 'デイトレ標準＋秒スキャ',
+          symbol: symVal,
+          customSymbol: '',
+          count: (wVal + lVal) || 1,
+          wins: wVal,
+          losses: lVal,
+          side: sideVal,
+          result: pnlVal > 0 ? '勝ち' : (pnlVal < 0 ? '負け' : '引分'),
+          pnl: pnlVal,
+          splitReason: `セッション#${i + 1}`,
+          isAutoImported: true,
+          note: line
+        };
+      });
+
+      sessions = sessions.concat(parsedSessions);
+      autoHighlightedIdx = sessions.length - 1;
+      renderSessions();
+      saveAll();
+      showBanner(`✅ ${parsedSessions.length}セッションをトレードレポートへ反映しました！`);
+      return;
+    }
+
+    // 約定明細行からの抽出
+    const extracted = [];
+    let defaultSymbol = /ミニ/.test(norm) ? '日経225ミニ' : '日経225マイクロ';
+    lines.forEach(line => {
+      const timeM = line.match(/(\d{1,2}:\d{2})(?::\d{2})?/);
+      const hasTrade = /(新規売|新規買|決済買|決済売|利確|損切|買い|売り)/.test(line);
+      if (!timeM || !hasTrade) return;
+
+      let sideVal = '売り';
+      if (/新規買|決済売|買い/.test(line) && !/新規売|決済買|売り/.test(line)) sideVal = '買い';
+
+      let pnlVal = 0;
+      const pnlM = line.match(/([+-]\s*\d[\d,]*)/);
+      if (pnlM) pnlVal = Number(pnlM[1].replace(/\s+/g, '').replace(/,/g, '')) || 0;
+
+      let actionVal = '新規';
+      if (/決済|利確|損切/.test(line) || pnlVal !== 0) actionVal = pnlVal < 0 ? '損切' : '利確';
+
+      extracted.push({
+        time: timeM[1],
+        symbol: defaultSymbol,
+        side: sideVal,
+        action: actionVal,
+        pnl: pnlVal,
+        isMiss: false
+      });
+    });
+
+    if (extracted.length > 0) {
+      rawExecutions = extracted;
+      autoGroupExecutionsToSessions(true);
+    } else {
+      showBanner('⚠️ 貼り付けたテキストから数値・セッション情報を読み取れませんでした。', true);
+    }
+  } catch (err) {
+    showBanner(`⚠️ データ読込エラー: ${err.message}`, true);
+  }
+}
+
+function loadDec16ParsedData() {
+  const targetDate = '2026-12-16';
+  document.getElementById('currentDate').value = targetDate;
+  loadTradeDate(targetDate);
+
+  rawExecutions = [
+    { time: '09:35', symbol: '日経225マイクロ', side: '売り', action: '新規', pnl: 0, isMiss: false },
+    { time: '09:35', symbol: '日経225マイクロ', side: '売り', action: '新規', pnl: 0, isMiss: false },
+    { time: '09:36', symbol: '日経225マイクロ', side: '売り', action: '利確', pnl: 156, isMiss: false },
+    { time: '09:36', symbol: '日経225マイクロ', side: '売り', action: '損切', pnl: -22, isMiss: false },
+    { time: '09:36', symbol: '日経225マイクロ', side: '売り', action: '損切', pnl: -22, isMiss: false },
+    { time: '09:37', symbol: '日経225マイクロ', side: '売り', action: '新規', pnl: 0, isMiss: false },
+    { time: '09:37', symbol: '日経225マイクロ', side: '売り', action: '損切', pnl: -444, isMiss: false },
+    { time: '09:37', symbol: '日経225マイクロ', side: '売り', action: '損切', pnl: -744, isMiss: false },
+    { time: '09:47', symbol: '日経225マイクロ', side: '売り', action: '新規', pnl: 0, isMiss: false },
+    { time: '09:48', symbol: '日経225マイクロ', side: '売り', action: '利確', pnl: 356, isMiss: false },
+    { time: '09:48', symbol: '日経225マイクロ', side: '売り', action: '損切', pnl: -1044, isMiss: false },
+    { time: '09:50', symbol: '日経225マイクロ', side: '売り', action: '新規', pnl: 0, isMiss: false },
+    { time: '09:50', symbol: '日経225マイクロ', side: '売り', action: '利確', pnl: 956, isMiss: false },
+    { time: '09:51', symbol: '日経225マイクロ', side: '売り', action: '利確', pnl: 1956, isMiss: false }
+  ];
+  autoGroupExecutionsToSessions(true);
+}
+
+function timeToMinutes(hhmm) {
+  const m = String(hhmm || '').match(/(\d{1,2}):(\d{1,2})/);
+  if (!m) return null;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+function mapTimeToSlot(hhmm) {
+  const mins = timeToMinutes(hhmm);
+  if (mins === null) return '9時〜10時（寄り付き）';
+  const h = Math.floor(mins / 60);
+  if (h === 9) return '9時〜10時（寄り付き）';
+  if (h === 10) return '10時〜11時';
+  if (h === 11) return '11時〜12時';
+  if (h === 12) return '12時〜13時';
+  if (h === 13) return '13時〜14時';
+  if (h === 14 || h === 15) return '14時〜15時（大引け）';
+  if (h >= 16 && h <= 20) return '16時〜21時（欧州時間）';
+  if (h >= 21 && h <= 23) return '21時〜24時（NY時間）';
+  return '深夜・その他';
+}
+
+function autoGroupExecutionsToSessions(replaceExistingAuto = true) {
+  if (rawExecutions.length === 0) return;
+
+  const sorted = [...rawExecutions].sort((a, b) => (timeToMinutes(a.time) || 0) - (timeToMinutes(b.time) || 0));
+  const groups = [];
+  let curGroup = null;
+
+  sorted.forEach(item => {
+    const curMins = timeToMinutes(item.time);
+    if (!curGroup) {
+      curGroup = {
+        startTime: item.time,
+        endTime: item.time,
+        lastMins: curMins,
+        symbol: item.symbol,
+        side: item.side,
+        items: [item],
+        splitReason: '初回セッション'
+      };
+      return;
+    }
+
+    const timeGap = (curMins !== null && curGroup.lastMins !== null) ? (curMins - curGroup.lastMins) : 0;
+    const isDirectionChanged = (item.side !== curGroup.side) && !item.isMiss;
+    const isSymbolChanged = (item.symbol !== curGroup.symbol);
+    const isTimeGapExceeded = (timeGap >= 8);
+
+    if (isDirectionChanged || isSymbolChanged || isTimeGapExceeded) {
+      groups.push(curGroup);
+      let reason = `時間間隔空き（${timeGap}分後）`;
+      if (isDirectionChanged) reason = `売買方向反転（${curGroup.side}→${item.side}）`;
+      else if (isSymbolChanged) reason = '銘柄変更';
+
+      curGroup = {
+        startTime: item.time,
+        endTime: item.time,
+        lastMins: curMins,
+        symbol: item.symbol,
+        side: item.side,
+        items: [item],
+        splitReason: reason
+      };
+    } else {
+      curGroup.items.push(item);
+      curGroup.endTime = item.time;
+      if (curMins !== null) curGroup.lastMins = curMins;
+    }
+  });
+  if (curGroup) groups.push(curGroup);
+
+  const generatedSessions = groups.map(g => {
+    let wins = 0;
+    let losses = 0;
+    let totalPnL = 0;
+    let settledCount = 0;
+
+    g.items.forEach(it => {
+      const p = Number(it.pnl) || 0;
+      totalPnL += p;
+      if (it.action === '利確' || p > 0) { wins++; settledCount++; }
+      else if (it.action === '損切' || p < 0) { losses++; settledCount++; }
+    });
+
+    const tradeCount = settledCount > 0 ? settledCount : g.items.length;
+    const durationMins = (timeToMinutes(g.endTime) || 0) - (timeToMinutes(g.startTime) || 0);
+    const estimatedStyle = durationMins <= 5 ? '秒スキャ' : (durationMins <= 30 ? 'デイトレ標準＋秒スキャ' : 'デイトレ標準');
+
+    let res = '引分';
+    if (totalPnL > 0) res = '勝ち';
+    else if (totalPnL < 0) res = '負け';
+
+    return {
+      slot: mapTimeToSlot(g.startTime),
+      style: estimatedStyle,
+      symbol: g.symbol,
+      customSymbol: '',
+      count: tradeCount,
+      wins: wins,
+      losses: losses,
+      side: g.side,
+      result: res,
+      pnl: totalPnL,
+      splitReason: g.splitReason,
+      isAutoImported: true,
+      note: `[${g.startTime}〜${g.endTime}] ${g.splitReason} / 決済${tradeCount}回`
+    };
+  });
+
+  if (replaceExistingAuto) {
+    sessions = sessions.filter(s => !s.isAutoImported).concat(generatedSessions);
+  } else {
+    sessions = sessions.concat(generatedSessions);
+  }
+
+  autoHighlightedIdx = sessions.length - 1;
+  renderSessions();
+  saveAll();
+  showBanner(`✅ ${generatedSessions.length}セッションに自動分割し、損益計算を完了しました！`);
+}
+
+/* ===== セッション一覧の描画・編集 ===== */
+function addSession(prefill = null) {
+  sessions.push(prefill || {
+    slot: '9時〜10時（寄り付き）',
+    style: 'デイトレ標準＋秒スキャ',
+    symbol: '日経225マイクロ',
+    customSymbol: '',
+    count: 1,
+    wins: '',
+    losses: '',
+    side: '売り',
+    result: '',
+    pnl: '',
+    splitReason: '',
+    note: ''
+  });
+  renderSessions();
+  saveAll();
+}
+
+function removeSession(idx) {
+  sessions.splice(idx, 1);
+  if (autoHighlightedIdx === idx) autoHighlightedIdx = -1;
+  renderSessions();
+  saveAll();
+}
+
+function updateSession(idx, key, val) {
+  sessions[idx][key] = val;
+  renderSessions();
+  saveAll();
+}
+
+function renderSessions() {
+  const container = document.getElementById('sessionsContainer');
+  if (sessions.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:12px; color:#64748b; font-size:13px;">まだセッション記録がありません（上の枠に貼り付けるか手動追加してください）</div>';
+  } else {
+    container.innerHTML = sessions.map((s, idx) => {
+      const slotOpts = TRADE_TIME_SLOTS.map(t => `<option value="${t}" ${s.slot === t ? 'selected' : ''}>${t}</option>`).join('');
+      const styleOpts = TRADE_STYLES.map(st => `<option value="${st}" ${s.style === st ? 'selected' : ''}>${st}</option>`).join('');
+      const symOpts = TRADE_SYMBOLS.map(sym => `<option value="${sym}" ${s.symbol === sym ? 'selected' : ''}>${sym}</option>`).join('');
+      const sideOpts = TRADE_SIDES.map(sd => `<option value="${sd}" ${s.side === sd ? 'selected' : ''}>${sd}</option>`).join('');
+      const resOpts = ['<option value="">未判定</option>'].concat(
+        TRADE_RESULTS.map(r => `<option value="${r}" ${s.result === r ? 'selected' : ''}>${r}</option>`)
+      ).join('');
+
+      const resBadge = s.result === '勝ち' ? '<span class="pill win">勝ち</span>' : (s.result === '負け' ? '<span class="pill lose">負け</span>' : '');
+      const reasonBadge = s.splitReason ? `<span class="pill reason">${escapeHtml(s.splitReason)}</span>` : '';
+      const autoCls = (idx === autoHighlightedIdx) ? 'auto-filled' : '';
+
+      return `
+        <div class="session-card ${autoCls}">
+          <div class="session-head">
+            <div class="session-title">
+              <span>セッション #${idx + 1}</span>
+              <span class="pill">${escapeHtml(s.style || '未選択')}</span>
+              ${resBadge}
+              ${reasonBadge}
+            </div>
+            <button type="button" class="btn-del" onclick="removeSession(${idx})">削除</button>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label class="field-label">時間帯</label>
+              <select onchange="updateSession(${idx}, 'slot', this.value)">${slotOpts}</select>
+            </div>
+            <div>
+              <label class="field-label">トレードスタイル</label>
+              <select onchange="updateSession(${idx}, 'style', this.value)">${styleOpts}</select>
+            </div>
+            <div>
+              <label class="field-label">銘柄・商品</label>
+              <select onchange="updateSession(${idx}, 'symbol', this.value)">${symOpts}</select>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label class="field-label">決済回数</label>
+              <input type="number" min="1" value="${s.count || 1}" onchange="updateSession(${idx}, 'count', Number(this.value)||1)">
+            </div>
+            <div>
+              <label class="field-label">勝敗内訳（何勝何敗）</label>
+              <div class="wl-box">
+                <div class="wl-unit">
+                  <input type="number" min="0" placeholder="0" value="${s.wins !== '' && s.wins !== null ? s.wins : ''}" onchange="updateSession(${idx}, 'wins', this.value === '' ? '' : Number(this.value))">
+                  <span>勝</span>
+                </div>
+                <div class="wl-unit">
+                  <input type="number" min="0" placeholder="0" value="${s.losses !== '' && s.losses !== null ? s.losses : ''}" onchange="updateSession(${idx}, 'losses', this.value === '' ? '' : Number(this.value))">
+                  <span>敗</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <label class="field-label">売買方向</label>
+              <select onchange="updateSession(${idx}, 'side', this.value)">${sideOpts}</select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label class="field-label">セッション勝敗</label>
+              <select onchange="updateSession(${idx}, 'result', this.value)">${resOpts}</select>
+            </div>
+            <div>
+              <label class="field-label">セッション確定損益 (円)</label>
+              <input type="number" placeholder="例: 12000 または -8000" value="${s.pnl !== '' && s.pnl !== null ? s.pnl : ''}" oninput="sessions[${idx}].pnl = (this.value === '' ? '' : Number(this.value)); updateSummary(); saveAll();">
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">このセッションの根拠・メモ</label>
+            <textarea rows="2" placeholder="エントリー根拠・決済の判断理由" oninput="sessions[${idx}].note = this.value; saveAll();">${escapeHtml(s.note || '')}</textarea>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  updateSummary();
+}
+
+function updateSummary() {
+  let totalCount = 0, totalPnL = 0, totalWins = 0, totalLosses = 0;
+  sessions.forEach(s => {
+    totalCount += Number(s.count) || 0;
+    totalWins += Number(s.wins) || 0;
+    totalLosses += Number(s.losses) || 0;
+    if (s.pnl !== '' && s.pnl !== null && !isNaN(Number(s.pnl))) {
+      totalPnL += Number(s.pnl);
+    }
+  });
+
+  document.getElementById('sumSessions').textContent = `${sessions.length} セッション / ${totalCount}回`;
+
+  const pnlEl = document.getElementById('sumPnL');
+  pnlEl.textContent = `${totalPnL > 0 ? '+' : ''}${totalPnL.toLocaleString()} 円`;
+  pnlEl.style.color = totalPnL > 0 ? '#16a34a' : (totalPnL < 0 ? '#dc2626' : '#1e3a8a');
+
+  const wrEl = document.getElementById('sumWinRate');
+  const wl = totalWins + totalLosses;
+  wrEl.textContent = wl > 0 ? `${totalWins}勝${totalLosses}敗 (${Math.round((totalWins / wl) * 100)}%)` : '--';
+}
+
+/* ===== 【フィールド2】音声入力 ＆ 根拠・勝因・敗因の自動振り分け ===== */
+let recognition = null;
+let isRecording = false;
+let hasRecognizedText = false;
+
+function toggleSpeech() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    showBanner('⚠️ このブラウザは音声認識に対応していません。キーボードのマイク機能をお使いください。', true);
+    return;
+  }
+  const btn = document.getElementById('micBtn');
+  if (isRecording && recognition) {
+    recognition.stop();
+    return;
+  }
+  recognition = new SpeechRec();
+  recognition.lang = 'ja-JP';
+  recognition.continuous = true;
+  recognition.interimResults = false;
+  hasRecognizedText = false;
+
+  recognition.onstart = () => {
+    isRecording = true;
+    btn.classList.add('recording');
+    btn.textContent = '⏹ 停止（自動振り分け）';
+    showBanner('🎙️ 聞き取り中... 話し終わったら「⏹ 停止」を押すと根拠・勝因・敗因へ振り分けます');
+  };
+
+  recognition.onresult = (e) => {
+    let added = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) {
+        added += e.results[i][0].transcript + '。';
+      }
+    }
+    if (added) {
+      const buf = document.getElementById('tradeChatNote');
+      buf.value = buf.value ? `${buf.value.trim()}\n${added}` : added;
+      hasRecognizedText = true;
+    }
+  };
+
+  recognition.onerror = (e) => {
+    showBanner(`⚠️ 音声認識エラー: ${e.error}`, true);
+  };
+
+  recognition.onend = () => {
+    isRecording = false;
+    btn.classList.remove('recording');
+    btn.textContent = '🎤 音声入力';
+    if (hasRecognizedText && document.getElementById('tradeChatNote').value.trim()) {
+      analyzeAndDistributeNote(false);
+    }
+  };
+
+  recognition.start();
+}
+
+function analyzeAndDistributeNote(showAlertIfEmpty = true) {
+  const raw = document.getElementById('tradeChatNote').value.trim();
+  if (!raw) {
+    if (showAlertIfEmpty) showBanner('⚠️ 先に音声入力またはメモを入力してください。', true);
+    return false;
+  }
+
+  const sentences = raw.split(/[。\n]+/).map(s => s.trim()).filter(Boolean);
+  const basisList = [];
+  const winList = [];
+  const loseList = [];
+
+  const basisRegex = /(板が|トレンド|チャート|サポート|レジスタンス|節目|移動平均|ボリンジャー|出来高|気配|環境|目線|売りで入|買いで入|エントリー|狙い|シナリオ|寄り付き|指標)/;
+  const winRegex = /(勝て|利確|プラス|乗れ|順張り|根拠通り|ルール通り|引きつけ|冷静|バッチリ|うまく|取れ|伸びに|耐えられ)/;
+  const loseRegex = /(負け|損切|マイナス|焦っ|飛び乗り|遅れ|逆張り|感情|ルール違反|我慢でき|掴ん|やられ|反省|ミス|微損|早すぎ)/;
+
+  sentences.forEach(s => {
+    const clauses = s.split(/(?:だが、|けれど、|けど、|しかし、|でも|それで、)/).map(c => c.trim()).filter(Boolean);
+    clauses.forEach(c => {
+      const cleaned = c.replace(/^(あと|まあ|なんか|結局|それで)\s*/, '');
+      const isBasis = basisRegex.test(cleaned);
+      const isWin = winRegex.test(cleaned);
+      const isLose = loseRegex.test(cleaned);
+
+      if (isLose && !isWin) {
+        loseList.push('・' + cleaned);
+      } else if (isWin && !isLose) {
+        winList.push('・' + cleaned);
+      } else if (isWin && isLose) {
+        if (/損切|マイナス|焦っ|飛び乗り|遅れ|反省|微損/.test(cleaned)) loseList.push('・' + cleaned);
+        else winList.push('・' + cleaned);
+      }
+
+      if (isBasis || (!isWin && !isLose)) {
+        basisList.push('・' + cleaned);
+      }
+    });
+  });
+
+  document.getElementById('entryBasis').value = basisList.length > 0
+    ? basisList.join('\n')
+    : '・（エントリー根拠の記述を追加）';
+
+  document.getElementById('winFactors').value = winList.length > 0
+    ? winList.join('\n')
+    : '・（勝った要因の記述なし）';
+
+  document.getElementById('loseFactors').value = loseList.length > 0
+    ? loseList.join('\n')
+    : '・（負けた要因の記述なし）';
+
+  saveAll();
+  showBanner('✨ メモを「エントリー根拠」「勝った要因」「負けた要因」へ自動振り分けしました！');
+  return true;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+init();
+</script>
+</body>
+</html>

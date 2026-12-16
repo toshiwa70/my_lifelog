@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f172a">
-<title>トレードレポート (v0.9) - MLM 連携</title>
+<title>トレードレポート (v1.0) - MLM 連携</title>
 <style>
   :root {
     --primary: #0f172a;
@@ -116,9 +116,50 @@
   @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
 
   .field-textarea {
-    width: 100%; min-height: 88px; padding: 10px; border: 1.5px solid #93c5fd;
-    border-radius: 8px; font-size: 14px; line-height: 1.5; resize: vertical;
+    width: 100%; min-height: 92px; padding: 10px; border: 1.5px solid #93c5fd;
+    border-radius: 8px; font-size: 14.5px; line-height: 1.55; resize: vertical;
     background: #fff; font-family: inherit; color: var(--text);
+  }
+
+  /* 雑多放り込み原文ボックス */
+  .raw-dump-box {
+    background: #fffbeb;
+    border: 1.5px solid #f59e0b;
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .raw-dump-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    font-size: 13.5px;
+    color: #92400e;
+    margin-bottom: 6px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .raw-keep-badge {
+    font-size: 11px;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 800;
+  }
+  .raw-dump-textarea {
+    width: 100%;
+    min-height: 115px;
+    padding: 10px;
+    border: 1px solid #fbbf24;
+    border-radius: 8px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    resize: vertical;
+    background: #ffffff;
+    font-family: inherit;
+    color: var(--text);
   }
 
   /* セッション別明細カード */
@@ -164,11 +205,23 @@
     color: var(--primary-sub); font-weight: 800; font-size: 13.5px; border-radius: 8px; cursor: pointer; margin-top: 4px;
   }
 
-  /* 根拠・勝因・敗因の3枠振り分け表示 */
-  .factor-stack { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+  /* 振り分け先（エントリー根拠・証憑・反省）の3枠表示 */
+  .dist-divider {
+    margin: 14px 0 10px 0;
+    padding-top: 10px;
+    border-top: 1.5px dashed #cbd5e1;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .factor-stack { display: flex; flex-direction: column; gap: 9px; }
   .factor-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
   @media (max-width: 560px) { .factor-grid-2 { grid-template-columns: 1fr; } }
-  .factor-card { border-radius: 8px; padding: 9px 10px; border: 1px solid; }
+  .factor-card { border-radius: 8px; padding: 9px 10px; border: 1px solid; transition: box-shadow 0.25s; }
+  .factor-card.highlight-flash { box-shadow: 0 0 0 3px #facc15; }
   .factor-card.basis-box { background: #eff6ff; border-color: #93c5fd; }
   .factor-card.win-box { background: #f0fdf4; border-color: #86efac; }
   .factor-card.lose-box { background: #fef2f2; border-color: #fca5a5; }
@@ -176,7 +229,7 @@
   .factor-card.basis-box .factor-head { color: #1e40af; }
   .factor-card.win-box .factor-head { color: #166534; }
   .factor-card.lose-box .factor-head { color: #991b1b; }
-  .factor-card textarea { min-height: 64px; font-size: 13.5px; line-height: 1.45; }
+  .factor-card textarea { min-height: 68px; font-size: 13.5px; line-height: 1.45; }
 </style>
 </head>
 <body>
@@ -185,7 +238,7 @@
   <div class="header-top">
     <div class="header-left">
       <button type="button" class="btn-back-mlm" onclick="backToMLM()">◀ MLMへ戻る</button>
-      <div class="header-title">📈 トレードレポート <span class="badge-ver">v0.9</span></div>
+      <div class="header-title">📈 トレードレポート <span class="badge-ver">v1.0</span></div>
     </div>
     <div class="save-status" id="saveStatus">● MLM連動済</div>
   </div>
@@ -243,34 +296,43 @@
     </div>
   </div>
 
-  <!-- 【フィールド2】エントリー根拠・音声メモ ＆ 根拠・勝因・敗因の自動振り分け -->
+  <!-- 【フィールド2】会話・音声メモ（原文保存） ＆ 証憑・反省・根拠への自動振り分け -->
   <div class="card">
     <div class="card-title">
-      <span>② エントリー根拠・音声メモ ＆ 勝因・敗因の自動振り分け</span>
-      <span class="tag">音声入力対応</span>
+      <span>② トレード会話・音声メモ ＆ 項目別自動振り分け</span>
+      <span class="tag">原文保持＋自動抽出</span>
     </div>
 
-    <textarea id="tradeChatNote" class="field-textarea" placeholder="🎤 マイクボタンを押して、エントリー根拠・環境認識・反省点を自由に話してください。&#10;例：板が厚かったから売りで入った。前半は損切りが遅れて微損になったけど、後半は戻り売りの根拠通りに引きつけて利確できた。" oninput="saveAll()"></textarea>
+    <!-- まず何でも雑多に放り込む元フィールド（消えずに丸ごと保存） -->
+    <div class="raw-dump-box">
+      <div class="raw-dump-head">
+        <span>🗣️ 雑多放り込み原文ボックス（会話・音声メモを丸ごと保存）</span>
+        <span class="raw-keep-badge">振り分け後も原文保持</span>
+      </div>
+      <textarea id="tradeChatNote" class="raw-dump-textarea" placeholder="マイク音声や会話口調で、エントリー理由・板やチャートの様子・反省・気づきを何でも雑多に放り込んでください。&#10;例：寄り付きで板が厚くて20日線も下向きだったから売りで入った。最初は焦って損切りが遅れたけど、後半は戻り売りの根拠通りに引きつけて利確できた。これが勝ちパターンだな。" oninput="saveAll()"></textarea>
 
-    <div class="btn-row">
-      <button type="button" class="btn btn-mic" id="micBtn" onclick="toggleSpeech()">🎤 音声入力</button>
-      <button type="button" class="btn btn-primary" style="flex:1;" onclick="analyzeAndDistributeNote(true)">✨ 根拠・勝因・敗因に自動振り分け</button>
+      <div class="btn-row">
+        <button type="button" class="btn btn-mic" id="micBtn" onclick="toggleSpeech()">🎤 音声入力</button>
+        <button type="button" class="btn btn-primary" style="flex:1;" onclick="analyzeAndDistributeNote(true)">✨ ここから下の3項目へ自動振り分け</button>
+      </div>
     </div>
+
+    <div class="dist-divider">⬇️ 原文から自動抽出された振り分け結果（手動修正も可）</div>
 
     <div class="factor-stack">
-      <div class="factor-card basis-box">
-        <div class="factor-head">🧭 エントリー根拠・環境認識</div>
-        <textarea id="entryBasis" placeholder="自動抽出されたエントリー根拠・相場認識が表示されます（手動編集も可）" oninput="saveAll()"></textarea>
+      <div class="factor-card basis-box" id="card-entryBasis">
+        <div class="factor-head">🧭 エントリー根拠・環境認識（エントリーポイントの根拠）</div>
+        <textarea id="entryBasis" placeholder="エントリー根拠・板やチャートの環境認識が抽出されます" oninput="saveAll()"></textarea>
       </div>
 
       <div class="factor-grid-2">
-        <div class="factor-card win-box">
-          <div class="factor-head">🏆 勝った要因（成功パターン）</div>
-          <textarea id="winFactors" placeholder="自動抽出された勝因が表示されます" oninput="saveAll()"></textarea>
+        <div class="factor-card win-box" id="card-winFactors">
+          <div class="factor-head">🏆 証憑・成功パターン（機能した根拠・勝因）</div>
+          <textarea id="winFactors" placeholder="うまく機能したルール・勝ちパターンの証憑が抽出されます" oninput="saveAll()"></textarea>
         </div>
-        <div class="factor-card lose-box">
-          <div class="factor-head">⚠️ 負けた要因（反省・改善点）</div>
-          <textarea id="loseFactors" placeholder="自動抽出された敗因が表示されます" oninput="saveAll()"></textarea>
+        <div class="factor-card lose-box" id="card-loseFactors">
+          <div class="factor-head">⚠️ 反省・改善点（損切り遅れ・負けた要因）</div>
+          <textarea id="loseFactors" placeholder="反省点・修正すべき行動が抽出されます" oninput="saveAll()"></textarea>
         </div>
       </div>
     </div>
@@ -819,7 +881,7 @@ function updateSummary() {
   wrEl.textContent = wl > 0 ? `${totalWins}勝${totalLosses}敗 (${Math.round((totalWins / wl) * 100)}%)` : '--';
 }
 
-/* ===== 【フィールド2】音声入力 ＆ 根拠・勝因・敗因の自動振り分け ===== */
+/* ===== 【フィールド2】音声入力 ＆ 根拠・証憑・反省の自動振り分け（原文は保持） ===== */
 let recognition = null;
 let isRecording = false;
 let hasRecognizedText = false;
@@ -844,8 +906,8 @@ function toggleSpeech() {
   recognition.onstart = () => {
     isRecording = true;
     btn.classList.add('recording');
-    btn.textContent = '⏹ 停止（自動振り分け）';
-    showBanner('🎙️ 聞き取り中... 話し終わったら「⏹ 停止」を押すと根拠・勝因・敗因へ振り分けます');
+    btn.textContent = '⏹ 停止（原文保持＋振り分け）';
+    showBanner('🎙️ 聞き取り中... 話し終わったら「⏹ 停止」を押すと原文を残したまま下の3項目へ振り分けます');
   };
 
   recognition.onresult = (e) => {
@@ -859,6 +921,7 @@ function toggleSpeech() {
       const buf = document.getElementById('tradeChatNote');
       buf.value = buf.value ? `${buf.value.trim()}\n${added}` : added;
       hasRecognizedText = true;
+      saveAll();
     }
   };
 
@@ -878,10 +941,19 @@ function toggleSpeech() {
   recognition.start();
 }
 
+function flashFactorCards() {
+  ['card-entryBasis', 'card-winFactors', 'card-loseFactors'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('highlight-flash');
+    setTimeout(() => el.classList.remove('highlight-flash'), 1200);
+  });
+}
+
 function analyzeAndDistributeNote(showAlertIfEmpty = true) {
   const raw = document.getElementById('tradeChatNote').value.trim();
   if (!raw) {
-    if (showAlertIfEmpty) showBanner('⚠️ 先に音声入力またはメモを入力してください。', true);
+    if (showAlertIfEmpty) showBanner('⚠️ 雑多放り込み原文ボックスが空です。音声入力または会話メモを入力してください。', true);
     return false;
   }
 
@@ -890,9 +962,9 @@ function analyzeAndDistributeNote(showAlertIfEmpty = true) {
   const winList = [];
   const loseList = [];
 
-  const basisRegex = /(板が|トレンド|チャート|サポート|レジスタンス|節目|移動平均|ボリンジャー|出来高|気配|環境|目線|売りで入|買いで入|エントリー|狙い|シナリオ|寄り付き|指標)/;
-  const winRegex = /(勝て|利確|プラス|乗れ|順張り|根拠通り|ルール通り|引きつけ|冷静|バッチリ|うまく|取れ|伸びに|耐えられ)/;
-  const loseRegex = /(負け|損切|マイナス|焦っ|飛び乗り|遅れ|逆張り|感情|ルール違反|我慢でき|掴ん|やられ|反省|ミス|微損|早すぎ)/;
+  const basisRegex = /(板が|板を|トレンド|チャート|サポート|レジスタンス|節目|移動平均|線|ボリンジャー|出来高|気配|環境|目線|売りで入|買いで入|エントリー|狙い|シナリオ|寄り付き|指標|押し目|戻り)/;
+  const winRegex = /(勝て|利確|プラス|乗れ|順張り|根拠通り|ルール通り|引きつけ|冷静|バッチリ|うまく|取れ|伸びに|耐えられ|証憑|勝ちパターン|優位性|機能し)/;
+  const loseRegex = /(負け|損切|マイナス|焦っ|飛び乗り|遅れ|逆張り|感情|ルール違反|我慢でき|掴ん|やられ|反省|ミス|微損|早すぎ|改善)/;
 
   sentences.forEach(s => {
     const clauses = s.split(/(?:だが、|けれど、|けど、|しかし、|でも|それで、)/).map(c => c.trim()).filter(Boolean);
@@ -907,7 +979,7 @@ function analyzeAndDistributeNote(showAlertIfEmpty = true) {
       } else if (isWin && !isLose) {
         winList.push('・' + cleaned);
       } else if (isWin && isLose) {
-        if (/損切|マイナス|焦っ|飛び乗り|遅れ|反省|微損/.test(cleaned)) loseList.push('・' + cleaned);
+        if (/損切|マイナス|焦っ|飛び乗り|遅れ|反省|微損|改善/.test(cleaned)) loseList.push('・' + cleaned);
         else winList.push('・' + cleaned);
       }
 
@@ -923,14 +995,15 @@ function analyzeAndDistributeNote(showAlertIfEmpty = true) {
 
   document.getElementById('winFactors').value = winList.length > 0
     ? winList.join('\n')
-    : '・（勝った要因の記述なし）';
+    : '・（証憑・成功パターンの記述なし）';
 
   document.getElementById('loseFactors').value = loseList.length > 0
     ? loseList.join('\n')
-    : '・（負けた要因の記述なし）';
+    : '・（反省・改善点の記述なし）';
 
+  flashFactorCards();
   saveAll();
-  showBanner('✨ メモを「エントリー根拠」「勝った要因」「負けた要因」へ自動振り分けしました！');
+  showBanner('✨ 原文を保持したまま「エントリー根拠」「証憑・成功パターン」「反省・改善点」へ振り分けました！');
   return true;
 }
 

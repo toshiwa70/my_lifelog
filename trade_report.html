@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f172a">
-<title>トレードレポート (v1.1) - MLM 連携</title>
+<title>トレードレポート (v1.2) - MLM 連携</title>
 <style>
   :root {
     --primary: #0f172a;
@@ -166,7 +166,7 @@
   .session-list-wrap { margin-top: 14px; border-top: 1px dashed #cbd5e1; padding-top: 12px; }
   .session-card {
     background: #f8fafc; border: 1px solid #94a3b8; border-left: 5px solid var(--primary-sub);
-    border-radius: 10px; padding: 11px; margin-bottom: 10px; transition: background 0.3s;
+    border-radius: 10px; padding: 11px; margin-bottom: 12px; transition: background 0.3s;
   }
   .session-card.auto-filled {
     background: var(--auto-bg); border-color: var(--auto-border);
@@ -193,6 +193,31 @@
     width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px;
     font-size: 14px; background: #fff; font-family: inherit; color: var(--text);
   }
+
+  /* 複数時間帯チップ（v1.2） */
+  .slot-chips-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .slot-chip {
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 999px;
+    border: 1px solid #94a3b8;
+    background: #fff;
+    color: #334155;
+    cursor: pointer;
+    user-select: none;
+  }
+  .slot-chip.active {
+    background: #1e3a8a;
+    color: #fff;
+    border-color: #1e3a8a;
+  }
+
   .wl-box { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .wl-unit { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
   .wl-unit input { text-align: center; font-weight: 800; padding: 6px 4px; }
@@ -203,6 +228,26 @@
   .btn-add-dashed {
     width: 100%; padding: 9px; border: 2px dashed var(--accent); background: #eff6ff;
     color: var(--primary-sub); font-weight: 800; font-size: 13.5px; border-radius: 8px; cursor: pointer; margin-top: 4px;
+  }
+
+  /* セッション内アコーディオン（環境認識・シナリオ・教訓） */
+  .session-env-box {
+    margin-top: 10px;
+    background: #eff6ff;
+    border: 1px solid #93c5fd;
+    border-radius: 8px;
+    padding: 9px 10px;
+  }
+  .session-env-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #1e40af;
+    margin-bottom: 6px;
+  }
+  .session-env-box textarea {
+    min-height: 58px;
+    font-size: 13.5px;
+    line-height: 1.45;
   }
 
   /* 振り分け先（エントリー根拠・証憑・反省）の3枠表示 */
@@ -231,22 +276,12 @@
   .factor-card.lose-box .factor-head { color: #991b1b; }
   .factor-card textarea { min-height: 68px; font-size: 13.5px; line-height: 1.45; }
 
-  /* ③ 環境認識・シナリオ分析セクション（1・4・5） */
+  /* ③ 1日の振り返り・雑感・検証課題・総括 */
   .env-section {
     background: #f8fafc;
     border: 1px solid #cbd5e1;
     border-radius: 10px;
     padding: 11px;
-    margin-bottom: 10px;
-  }
-  .env-section-title {
-    font-weight: 800;
-    font-size: 13.5px;
-    color: var(--primary-sub);
-    margin-bottom: 7px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
   }
   .env-section textarea {
     min-height: 76px;
@@ -262,7 +297,7 @@
   <div class="header-top">
     <div class="header-left">
       <button type="button" class="btn-back-mlm" onclick="backToMLM()">◀ MLMへ戻る</button>
-      <div class="header-title">📈 トレードレポート <span class="badge-ver">v1.1</span></div>
+      <div class="header-title">📈 トレードレポート <span class="badge-ver">v1.2</span></div>
     </div>
     <div class="save-status" id="saveStatus">● MLM連動済</div>
   </div>
@@ -300,10 +335,10 @@
   <div class="card">
     <div class="card-title">
       <span>① トレード分析結果（チャットからコピーして貼り付け）</span>
-      <span class="tag">上書き更新・損益計算</span>
+      <span class="tag">営業日自動補正(0〜5時→前日)・複数時間帯対応</span>
     </div>
 
-    <textarea id="analysisPasteBox" class="field-textarea" placeholder="チャットで数値化された解析データ（黒い枠のコピー内容）をここに貼り付けてください"></textarea>
+    <textarea id="analysisPasteBox" class="field-textarea" placeholder="チャットで数値化された解析データ（黒い枠のコピー内容）をここに貼り付けてください。&#10;※ナイトセッション（00:00〜05:59）は自動的に前日（営業日ベース）のトレードとして振り分けられます。"></textarea>
 
     <div class="btn-row">
       <button type="button" class="btn btn-success" onclick="applyImportedAnalysisData()">📥 数字を取り込んで損益計算</button>
@@ -313,7 +348,7 @@
     <!-- セッション一覧（最新セッションが一番上に表示） -->
     <div class="session-list-wrap" id="sessionsSectionWrap">
       <div style="font-size:13px; font-weight:800; color:#1e3a8a; margin-bottom:8px;">
-        📋 セッション別トレード記録（最新順・1セッションごとの損益）
+        📋 セッション別トレード記録（各セッション内に環境認識・シナリオ・教訓を保持）
       </div>
       <div id="sessionsContainer"></div>
       <button type="button" class="btn-add-dashed" onclick="addSession()">＋ 新しいセッションを手動追加</button>
@@ -361,47 +396,17 @@
     </div>
   </div>
 
-  <!-- 【フィールド3】環境認識・シナリオ・教訓（1・4・5） -->
+  <!-- 【フィールド3】1日の振り返り・雑感・検証課題・総括 -->
   <div class="card">
     <div class="card-title">
-      <span>③ 環境認識・シナリオ・教訓（1・4・5）</span>
-      <span class="tag">日次保存</span>
+      <span>③ 1日の振り返り・雑感・検証課題・総括</span>
+      <span class="tag">日次まとめ</span>
     </div>
 
-    <!-- 1. 本日の相場環境・値動きタイムライン -->
     <div class="env-section">
-      <div class="env-section-title">1. 本日の相場環境・値動きタイムライン</div>
-      <label class="field-label">相場全体の流れメモ</label>
-      <textarea id="envOverview" placeholder="例：朝から買い勢力が強く、複数の抵抗帯を突破しながら上昇。前日比1,000円前後の上昇。" oninput="saveAll()"></textarea>
-      <label class="field-label" style="margin-top:8px;">重要時刻・価格・状況メモ</label>
-      <textarea id="envTimeline" placeholder="例：&#10;9:22 59,000円 キリ番で売買の攻防&#10;9:28 59,130円 大量約定を伴う上昇" oninput="saveAll()"></textarea>
-    </div>
-
-    <!-- 4. シナリオ ＆ 重要価格帯 -->
-    <div class="env-section">
-      <div class="env-section-title">4. シナリオ ＆ 重要価格帯</div>
-      <div class="grid-2" style="margin-bottom:8px;">
-        <div>
-          <label class="field-label">シナリオA（押し目買い等）</label>
-          <textarea id="envScenarioA" placeholder="例：突破した抵抗帯が支持帯として機能。下値を切り上げ、59,270〜59,300円を再度試す。" oninput="saveAll()"></textarea>
-        </div>
-        <div>
-          <label class="field-label">シナリオB（調整売り等）</label>
-          <textarea id="envScenarioB" placeholder="例：4時間足75MAに阻まれ、右側の山が低くなる。「山3つ」のパターン形成。" oninput="saveAll()"></textarea>
-        </div>
-      </div>
-      <label class="field-label">重要価格帯（価格・意味）</label>
-      <textarea id="envKeyPrices" placeholder="例：&#10;59,550円 15分足+3σ付近&#10;59,300円 強い抵抗帯・15分足+2σ付近&#10;59,000円 心理的節目・15分足10MA付近" oninput="saveAll()"></textarea>
-    </div>
-
-    <!-- 5. 教訓・検証課題・総括 -->
-    <div class="env-section" style="margin-bottom:0;">
-      <div class="env-section-title">5. 教訓・検証課題・総括</div>
-      <label class="field-label">教訓（待ち姿勢・エントリー位置・心理面）</label>
-      <textarea id="envLessons" placeholder="例：射程圏内に入るまで待つ。高値突破と押し目買いを混同しない。FOMO警戒。" oninput="saveAll()"></textarea>
-      <label class="field-label" style="margin-top:8px;">検証課題</label>
+      <label class="field-label">検証課題（次回の確認テーマ）</label>
       <textarea id="envTasks" placeholder="例：見送ったトレードの結果を記録し、損失回避と機会損失を統計化する。" oninput="saveAll()"></textarea>
-      <label class="field-label" style="margin-top:8px;">本日の総括</label>
+      <label class="field-label" style="margin-top:8px;">1日の総括・雑感</label>
       <textarea id="envSummary" placeholder="例：4時間足の戻り売り勢力と15分足の押し目買い勢力が衝突する局面。調整の深さを観察する段階。" oninput="saveAll()"></textarea>
     </div>
   </div>
@@ -411,16 +416,19 @@
 <script>
 const STORAGE_KEY = 'toshio_daily_lifelog_v4';
 
-const TRADE_TIME_SLOTS = [
-  '9時〜10時（寄り付き）',
-  '10時〜11時',
-  '11時〜12時',
-  '12時〜13時',
-  '13時〜14時',
-  '14時〜15時（大引け）',
-  '16時〜21時（欧州時間）',
-  '21時〜24時（NY時間）',
-  '深夜・その他'
+const MULTI_SLOTS = [
+  '9時台',
+  '10時台',
+  '11時台',
+  '12時台',
+  '13時台',
+  '14時台',
+  '15時台',
+  '欧州(16〜21)',
+  'NY(21〜24)',
+  '深夜(0〜5)',
+  '複数時間帯（統合）',
+  '日中〜ナイト（統合）'
 ];
 const TRADE_STYLES = ['秒スキャ', 'デイトレ標準', 'デイトレ標準＋秒スキャ', 'スイング'];
 const TRADE_SYMBOLS = ['日経225ミニ', '日経225マイクロ', 'USD/JPY', '日本株現物', 'その他'];
@@ -475,6 +483,23 @@ function showBanner(msg, isWarn = false) {
   el.style.display = 'block';
 }
 
+function normalizeSlotToMulti(slotStr) {
+  if (!slotStr) return ['9時台'];
+  if (MULTI_SLOTS.includes(slotStr)) return [slotStr];
+  const s = String(slotStr);
+  if (s.includes('9時')) return ['9時台'];
+  if (s.includes('10時')) return ['10時台'];
+  if (s.includes('11時')) return ['11時台'];
+  if (s.includes('12時')) return ['12時台'];
+  if (s.includes('13時')) return ['13時台'];
+  if (s.includes('14時')) return ['14時台'];
+  if (s.includes('15時')) return ['15時台'];
+  if (s.includes('欧州') || s.includes('16時')) return ['欧州(16〜21)'];
+  if (s.includes('NY') || s.includes('21時')) return ['NY(21〜24)'];
+  if (s.includes('深夜') || s.includes('ナイト')) return ['深夜(0〜5)'];
+  return ['9時台'];
+}
+
 function loadTradeDate(dateStr) {
   autoHighlightedIdx = -1;
   const el = document.getElementById('feedbackBanner');
@@ -482,6 +507,20 @@ function loadTradeDate(dateStr) {
 
   const rec = db[dateStr] || { date: dateStr };
   sessions = Array.isArray(rec.tradeSessions) ? JSON.parse(JSON.stringify(rec.tradeSessions)) : [];
+  sessions = sessions.map(s => {
+    const slots = Array.isArray(s.slots) && s.slots.length > 0 ? s.slots : normalizeSlotToMulti(s.slot);
+    return Object.assign({
+      slots: slots,
+      slot: slots[0] || '',
+      envOverview: '',
+      envTimeline: '',
+      envScenarioA: '',
+      envScenarioB: '',
+      envKeyPrices: '',
+      envLessons: ''
+    }, s, { slots });
+  });
+
   rawExecutions = Array.isArray(rec.tradeRawExecutions) ? JSON.parse(JSON.stringify(rec.tradeRawExecutions)) : [];
 
   document.getElementById('tradeChatNote').value = rec.tradeChatNote || '';
@@ -490,12 +529,6 @@ function loadTradeDate(dateStr) {
   document.getElementById('loseFactors').value = rec.tradeLoseFactors || '';
 
   const env = rec.marketEnv || {};
-  document.getElementById('envOverview').value = env.overview || '';
-  document.getElementById('envTimeline').value = env.timeline || '';
-  document.getElementById('envScenarioA').value = env.scenarioA || '';
-  document.getElementById('envScenarioB').value = env.scenarioB || '';
-  document.getElementById('envKeyPrices').value = env.keyPrices || '';
-  document.getElementById('envLessons').value = env.lessons || '';
   document.getElementById('envTasks').value = env.tasks || '';
   document.getElementById('envSummary').value = env.summary || '';
 
@@ -511,16 +544,10 @@ function saveAll() {
   existing.tradeEntryBasis = document.getElementById('entryBasis').value;
   existing.tradeWinFactors = document.getElementById('winFactors').value;
   existing.tradeLoseFactors = document.getElementById('loseFactors').value;
-  existing.marketEnv = {
-    overview: document.getElementById('envOverview').value,
-    timeline: document.getElementById('envTimeline').value,
-    scenarioA: document.getElementById('envScenarioA').value,
-    scenarioB: document.getElementById('envScenarioB').value,
-    keyPrices: document.getElementById('envKeyPrices').value,
-    lessons: document.getElementById('envLessons').value,
+  existing.marketEnv = Object.assign({}, existing.marketEnv || {}, {
     tasks: document.getElementById('envTasks').value,
     summary: document.getElementById('envSummary').value
-  };
+  });
 
   db[dateStr] = existing;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -533,6 +560,49 @@ function normalizeText(str) {
   return String(str || '')
     .replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
     .replace(/，/g, ',').replace(/－/g, '-').replace(/＋/g, '+').replace(/：/g, ':');
+}
+
+function getPreviousDateStr(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function isLateNightTime(hhmm) {
+  const mins = timeToMinutes(hhmm);
+  if (mins === null) return false;
+  return mins >= 0 && mins < 6 * 60; // 00:00〜05:59
+}
+
+function resolveBusinessDate(rawDateStr, startTimeStr, slotsArr) {
+  const baseDate = (rawDateStr && /^\d{4}-\d{2}-\d{2}$/.test(rawDateStr))
+    ? rawDateStr
+    : (document.getElementById('currentDate').value || getTodayStr());
+
+  const hasLateNightSlot = Array.isArray(slotsArr) && slotsArr.includes('深夜(0〜5)');
+  if (isLateNightTime(startTimeStr) || hasLateNightSlot) {
+    // JSON側に明示的な日付がある場合（例: 2026-12-17 00:57）は前日（2026-12-16）へ補正
+    if (rawDateStr && /^\d{4}-\d{2}-\d{2}$/.test(rawDateStr)) {
+      return { targetDate: getPreviousDateStr(rawDateStr), shifted: true };
+    }
+    return { targetDate: baseDate, shifted: false };
+  }
+  return { targetDate: baseDate, shifted: false };
+}
+
+function upsertSessionsToTopForDate(dateStr, newList) {
+  const rec = db[dateStr] || { date: dateStr };
+  let list = Array.isArray(rec.tradeSessions) ? JSON.parse(JSON.stringify(rec.tradeSessions)) : [];
+  newList.forEach(item => {
+    const dupIdx = list.findIndex(existing =>
+      (existing.splitReason && item.splitReason && existing.splitReason === item.splitReason) ||
+      (existing.note && item.note && existing.note === item.note)
+    );
+    if (dupIdx !== -1) list.splice(dupIdx, 1);
+  });
+  rec.tradeSessions = newList.concat(list);
+  db[dateStr] = rec;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 }
 
 function upsertSessionsToTop(newList) {
@@ -549,7 +619,7 @@ function upsertSessionsToTop(newList) {
   autoHighlightedIdx = 0;
 }
 
-/* ===== 【フィールド1】チャット解析データの取り込み ＆ セッション化 ===== */
+/* ===== 【フィールド1】チャット解析データの取り込み（ナイトも当日維持） ===== */
 function applyImportedAnalysisData() {
   const rawInput = document.getElementById('analysisPasteBox').value.trim();
   if (!rawInput) {
@@ -561,16 +631,27 @@ function applyImportedAnalysisData() {
     const jsonMatch = rawInput.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
-      if (parsed.date) {
-        document.getElementById('currentDate').value = parsed.date;
-        loadTradeDate(parsed.date);
-      }
+      // 営業日ベース自動補正：00:00〜05:59 のナイトセッションは前日（-1日）へ自動振り分け
       if (Array.isArray(parsed.sessions) && parsed.sessions.length > 0) {
+        let lastTargetDate = document.getElementById('currentDate').value || getTodayStr();
+        let shiftedCount = 0;
+
         const addedSessions = parsed.sessions.map(s => {
           const settleCnt = Number(s.count) || ((Number(s.wins) || 0) + (Number(s.losses) || 0)) || 1;
           const entryCnt = Number(s.entryCount) || settleCnt;
+          const slotsArr = (Array.isArray(s.slots) && s.slots.length > 0)
+            ? s.slots
+            : normalizeSlotToMulti(s.slot || mapTimeToSlot(s.startTime || '09:00'));
+
+          const startT = s.startTime || '';
+          const resDate = resolveBusinessDate(parsed.date || s.date || '', startT, slotsArr);
+          if (resDate.shifted) shiftedCount++;
+          lastTargetDate = resDate.targetDate;
+
           return {
-            slot: s.slot || mapTimeToSlot(s.startTime || '09:00'),
+            _targetDate: resDate.targetDate,
+            slots: slotsArr,
+            slot: slotsArr.join('・'),
             style: s.style || 'デイトレ標準＋秒スキャ',
             symbol: s.symbol || '日経225マイクロ',
             customSymbol: '',
@@ -583,13 +664,36 @@ function applyImportedAnalysisData() {
             pnl: s.pnl !== undefined ? Number(s.pnl) : '',
             splitReason: s.splitReason || 'チャット解析セッション',
             isAutoImported: true,
-            note: s.note || ''
+            note: s.note || '',
+            envOverview: s.envOverview || '',
+            envTimeline: s.envTimeline || '',
+            envScenarioA: s.envScenarioA || '',
+            envScenarioB: s.envScenarioB || '',
+            envKeyPrices: s.envKeyPrices || '',
+            envLessons: s.envLessons || ''
           };
         });
-        upsertSessionsToTop(addedSessions);
+
+        // 日付ごとに振り分け保存
+        const byDate = {};
+        addedSessions.forEach(item => {
+          const dt = item._targetDate;
+          delete item._targetDate;
+          if (!byDate[dt]) byDate[dt] = [];
+          byDate[dt].push(item);
+        });
+        Object.keys(byDate).forEach(dt => {
+          upsertSessionsToTopForDate(dt, byDate[dt]);
+        });
+
+        // 反映された日付へ画面を切り替えて表示
+        document.getElementById('currentDate').value = lastTargetDate;
+        loadTradeDate(lastTargetDate);
+        autoHighlightedIdx = 0;
         renderSessions();
-        saveAll();
-        showBanner(`✅ ${addedSessions.length}セッションを先頭に反映しました（重複は自動上書き）！`);
+
+        const shiftMsg = shiftedCount > 0 ? `（深夜0〜5時台のため前日 ${lastTargetDate} へ自動補正済）` : '';
+        showBanner(`✅ ${addedSessions.length}セッションを ${lastTargetDate} の先頭に反映しました！${shiftMsg}`);
         return;
       }
       if (Array.isArray(parsed.executions) && parsed.executions.length > 0) {
@@ -621,9 +725,11 @@ function applyImportedAnalysisData() {
         const entryVal = entryM ? Number(entryM[1]) : settleVal;
         const symVal = /ミニ/.test(line) ? '日経225ミニ' : (/USD|ドル/i.test(line) ? 'USD/JPY' : '日経225マイクロ');
         const sideVal = /買い/.test(line) && !/売り/.test(line) ? '買い' : (/売り/.test(line) && !/買い/.test(line) ? '売り' : '両方');
+        const slotVal = mapTimeToSlot(timeM ? timeM[1] : '09:00');
 
         return {
-          slot: mapTimeToSlot(timeM ? timeM[1] : '09:00'),
+          slots: [slotVal],
+          slot: slotVal,
           style: 'デイトレ標準＋秒スキャ',
           symbol: symVal,
           customSymbol: '',
@@ -636,14 +742,15 @@ function applyImportedAnalysisData() {
           pnl: pnlVal,
           splitReason: `セッション#${i + 1}`,
           isAutoImported: true,
-          note: line
+          note: line,
+          envOverview: '', envTimeline: '', envScenarioA: '', envScenarioB: '', envKeyPrices: '', envLessons: ''
         };
       });
 
       upsertSessionsToTop(parsedSessions);
       renderSessions();
       saveAll();
-      showBanner(`✅ ${parsedSessions.length}セッションを先頭に反映しました！`);
+      showBanner(`✅ ${parsedSessions.length}セッションを現在の日付の先頭に反映しました！`);
       return;
     }
 
@@ -693,17 +800,18 @@ function timeToMinutes(hhmm) {
 
 function mapTimeToSlot(hhmm) {
   const mins = timeToMinutes(hhmm);
-  if (mins === null) return '9時〜10時（寄り付き）';
+  if (mins === null) return '9時台';
   const h = Math.floor(mins / 60);
-  if (h === 9) return '9時〜10時（寄り付き）';
-  if (h === 10) return '10時〜11時';
-  if (h === 11) return '11時〜12時';
-  if (h === 12) return '12時〜13時';
-  if (h === 13) return '13時〜14時';
-  if (h === 14 || h === 15) return '14時〜15時（大引け）';
-  if (h >= 16 && h <= 20) return '16時〜21時（欧州時間）';
-  if (h >= 21 && h <= 23) return '21時〜24時（NY時間）';
-  return '深夜・その他';
+  if (h === 9) return '9時台';
+  if (h === 10) return '10時台';
+  if (h === 11) return '11時台';
+  if (h === 12) return '12時台';
+  if (h === 13) return '13時台';
+  if (h === 14) return '14時台';
+  if (h === 15) return '15時台';
+  if (h >= 16 && h <= 20) return '欧州(16〜21)';
+  if (h >= 21 && h <= 23) return 'NY(21〜24)';
+  return '深夜(0〜5)';
 }
 
 function autoGroupExecutionsToSessions(replaceExistingAuto = true) {
@@ -762,8 +870,10 @@ function autoGroupExecutionsToSessions(replaceExistingAuto = true) {
     let totalPnL = 0;
     let settledCount = 0;
     let entryCount = 0;
+    const slotSet = new Set();
 
     g.items.forEach(it => {
+      slotSet.add(mapTimeToSlot(it.time));
       const p = Number(it.pnl) || 0;
       totalPnL += p;
       if (it.action === '新規') { entryCount++; }
@@ -771,6 +881,7 @@ function autoGroupExecutionsToSessions(replaceExistingAuto = true) {
       else if (it.action === '損切' || p < 0) { losses++; settledCount++; }
     });
 
+    const slotsArr = Array.from(slotSet);
     const tradeCount = settledCount > 0 ? settledCount : g.items.length;
     const finalEntryCount = entryCount > 0 ? entryCount : tradeCount;
     const durationMins = (timeToMinutes(g.endTime) || 0) - (timeToMinutes(g.startTime) || 0);
@@ -781,7 +892,8 @@ function autoGroupExecutionsToSessions(replaceExistingAuto = true) {
     else if (totalPnL < 0) res = '負け';
 
     return {
-      slot: mapTimeToSlot(g.startTime),
+      slots: slotsArr,
+      slot: slotsArr.join('・'),
       style: estimatedStyle,
       symbol: g.symbol,
       customSymbol: '',
@@ -794,7 +906,8 @@ function autoGroupExecutionsToSessions(replaceExistingAuto = true) {
       pnl: totalPnL,
       splitReason: g.splitReason,
       isAutoImported: true,
-      note: `[${g.startTime}〜${g.endTime}] ${g.splitReason} / エントリー${finalEntryCount}回・決済${tradeCount}回`
+      note: `[${g.startTime}〜${g.endTime}] ${g.splitReason} / エントリー${finalEntryCount}回・決済${tradeCount}回`,
+      envOverview: '', envTimeline: '', envScenarioA: '', envScenarioB: '', envKeyPrices: '', envLessons: ''
     };
   });
 
@@ -807,13 +920,14 @@ function autoGroupExecutionsToSessions(replaceExistingAuto = true) {
   autoHighlightedIdx = 0;
   renderSessions();
   saveAll();
-  showBanner(`✅ ${generatedSessions.length}セッションを先頭に反映し、損益計算を完了しました！`);
+  showBanner(`✅ ${generatedSessions.length}セッションを現在の日付の先頭に反映し、損益計算を完了しました！`);
 }
 
 /* ===== セッション一覧の描画・編集 ===== */
 function addSession(prefill = null) {
   sessions.unshift(prefill || {
-    slot: '9時〜10時（寄り付き）',
+    slots: ['9時台'],
+    slot: '9時台',
     style: 'デイトレ標準＋秒スキャ',
     symbol: '日経225マイクロ',
     customSymbol: '',
@@ -825,9 +939,28 @@ function addSession(prefill = null) {
     result: '',
     pnl: '',
     splitReason: '',
-    note: ''
+    note: '',
+    envOverview: '',
+    envTimeline: '',
+    envScenarioA: '',
+    envScenarioB: '',
+    envKeyPrices: '',
+    envLessons: ''
   });
   autoHighlightedIdx = 0;
+  renderSessions();
+  saveAll();
+}
+
+function toggleSessionSlot(idx, slotName) {
+  if (!Array.isArray(sessions[idx].slots)) sessions[idx].slots = [];
+  const pos = sessions[idx].slots.indexOf(slotName);
+  if (pos === -1) {
+    sessions[idx].slots.push(slotName);
+  } else {
+    sessions[idx].slots.splice(pos, 1);
+  }
+  sessions[idx].slot = sessions[idx].slots.join('・');
   renderSessions();
   saveAll();
 }
@@ -851,7 +984,12 @@ function renderSessions() {
     container.innerHTML = '<div style="text-align:center; padding:12px; color:#64748b; font-size:13px;">まだセッション記録がありません（上の枠に貼り付けるか手動追加してください）</div>';
   } else {
     container.innerHTML = sessions.map((s, idx) => {
-      const slotOpts = TRADE_TIME_SLOTS.map(t => `<option value="${t}" ${s.slot === t ? 'selected' : ''}>${t}</option>`).join('');
+      const activeSlots = Array.isArray(s.slots) ? s.slots : normalizeSlotToMulti(s.slot);
+      const slotChipsHtml = MULTI_SLOTS.map(t => {
+        const isAct = activeSlots.includes(t);
+        return `<button type="button" class="slot-chip ${isAct ? 'active' : ''}" onclick="toggleSessionSlot(${idx}, '${t}')">${t}</button>`;
+      }).join('');
+
       const styleOpts = TRADE_STYLES.map(st => `<option value="${st}" ${s.style === st ? 'selected' : ''}>${st}</option>`).join('');
       const symOpts = TRADE_SYMBOLS.map(sym => `<option value="${sym}" ${s.symbol === sym ? 'selected' : ''}>${sym}</option>`).join('');
       const sideOpts = TRADE_SIDES.map(sd => `<option value="${sd}" ${s.side === sd ? 'selected' : ''}>${sd}</option>`).join('');
@@ -876,11 +1014,10 @@ function renderSessions() {
             <button type="button" class="btn-del" onclick="removeSession(${idx})">削除</button>
           </div>
 
-          <div class="grid-3">
-            <div>
-              <label class="field-label">時間帯</label>
-              <select onchange="updateSession(${idx}, 'slot', this.value)">${slotOpts}</select>
-            </div>
+          <label class="field-label">時間帯（複数選択可）</label>
+          <div class="slot-chips-wrap">${slotChipsHtml}</div>
+
+          <div class="grid-2">
             <div>
               <label class="field-label">トレードスタイル</label>
               <select onchange="updateSession(${idx}, 'style', this.value)">${styleOpts}</select>
@@ -936,6 +1073,31 @@ function renderSessions() {
           <div>
             <label class="field-label">このセッションの根拠・メモ</label>
             <textarea rows="2" placeholder="エントリー根拠・決済の判断理由" oninput="sessions[${idx}].note = this.value; saveAll();">${escapeHtml(s.note || '')}</textarea>
+          </div>
+
+          <!-- セッション内：環境認識・シナリオ・教訓（1・4・5） -->
+          <div class="session-env-box">
+            <div class="session-env-title">🧭 このセッションの環境認識・シナリオ・教訓</div>
+            <label class="field-label">1. 相場環境・流れメモ</label>
+            <textarea placeholder="このセッション時点の相場環境" oninput="sessions[${idx}].envOverview = this.value; saveAll();">${escapeHtml(s.envOverview || '')}</textarea>
+            <label class="field-label" style="margin-top:6px;">重要時刻・価格・状況タイムライン</label>
+            <textarea placeholder="例：9:22 59,000円 キリ番で売買の攻防" oninput="sessions[${idx}].envTimeline = this.value; saveAll();">${escapeHtml(s.envTimeline || '')}</textarea>
+
+            <div class="grid-2" style="margin-top:6px; margin-bottom:6px;">
+              <div>
+                <label class="field-label">4. シナリオA</label>
+                <textarea placeholder="押し目買い等の想定" oninput="sessions[${idx}].envScenarioA = this.value; saveAll();">${escapeHtml(s.envScenarioA || '')}</textarea>
+              </div>
+              <div>
+                <label class="field-label">シナリオB</label>
+                <textarea placeholder="調整売り等の想定" oninput="sessions[${idx}].envScenarioB = this.value; saveAll();">${escapeHtml(s.envScenarioB || '')}</textarea>
+              </div>
+            </div>
+            <label class="field-label">重要価格帯（価格・意味）</label>
+            <textarea placeholder="例：59,300円 強い抵抗帯・15分足+2σ付近" oninput="sessions[${idx}].envKeyPrices = this.value; saveAll();">${escapeHtml(s.envKeyPrices || '')}</textarea>
+
+            <label class="field-label" style="margin-top:6px;">5. このセッションの教訓</label>
+            <textarea placeholder="待ち姿勢・エントリー位置・心理面の教訓" oninput="sessions[${idx}].envLessons = this.value; saveAll();">${escapeHtml(s.envLessons || '')}</textarea>
           </div>
         </div>
       `;
@@ -1058,7 +1220,6 @@ function analyzeAndDistributeNote(showAlertIfEmpty = true) {
     const clauses = s.split(/(?:だが、|けれど、|けど、|しかし、|でも|それで、)/).map(c => c.trim()).filter(Boolean);
     clauses.forEach(c => {
       const cleaned = c.replace(/^(あと|まあ|なんか|結局|それで|でも|しかし)\s*/, '').trim();
-      // 1〜2文字の孤立した語尾・ゴミ断片（「か」「ね」「よ」等）を除外
       if (cleaned.length <= 2) return;
 
       const isBasis = basisRegex.test(cleaned);

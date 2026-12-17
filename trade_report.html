@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f172a">
-<title>トレードレポート (v1.0) - MLM 連携</title>
+<title>トレードレポート (v1.1) - MLM 連携</title>
 <style>
   :root {
     --primary: #0f172a;
@@ -230,6 +230,30 @@
   .factor-card.win-box .factor-head { color: #166534; }
   .factor-card.lose-box .factor-head { color: #991b1b; }
   .factor-card textarea { min-height: 68px; font-size: 13.5px; line-height: 1.45; }
+
+  /* ③ 環境認識・シナリオ分析セクション（1・4・5） */
+  .env-section {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 11px;
+    margin-bottom: 10px;
+  }
+  .env-section-title {
+    font-weight: 800;
+    font-size: 13.5px;
+    color: var(--primary-sub);
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .env-section textarea {
+    min-height: 76px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    resize: vertical;
+  }
 </style>
 </head>
 <body>
@@ -238,7 +262,7 @@
   <div class="header-top">
     <div class="header-left">
       <button type="button" class="btn-back-mlm" onclick="backToMLM()">◀ MLMへ戻る</button>
-      <div class="header-title">📈 トレードレポート <span class="badge-ver">v1.0</span></div>
+      <div class="header-title">📈 トレードレポート <span class="badge-ver">v1.1</span></div>
     </div>
     <div class="save-status" id="saveStatus">● MLM連動済</div>
   </div>
@@ -303,7 +327,6 @@
       <span class="tag">原文保持＋自動抽出</span>
     </div>
 
-    <!-- まず何でも雑多に放り込む元フィールド（消えずに丸ごと保存） -->
     <div class="raw-dump-box">
       <div class="raw-dump-head">
         <span>🗣️ 雑多放り込み原文ボックス（会話・音声メモを丸ごと保存）</span>
@@ -335,6 +358,51 @@
           <textarea id="loseFactors" placeholder="反省点・修正すべき行動が抽出されます" oninput="saveAll()"></textarea>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 【フィールド3】環境認識・シナリオ・教訓（1・4・5） -->
+  <div class="card">
+    <div class="card-title">
+      <span>③ 環境認識・シナリオ・教訓（1・4・5）</span>
+      <span class="tag">日次保存</span>
+    </div>
+
+    <!-- 1. 本日の相場環境・値動きタイムライン -->
+    <div class="env-section">
+      <div class="env-section-title">1. 本日の相場環境・値動きタイムライン</div>
+      <label class="field-label">相場全体の流れメモ</label>
+      <textarea id="envOverview" placeholder="例：朝から買い勢力が強く、複数の抵抗帯を突破しながら上昇。前日比1,000円前後の上昇。" oninput="saveAll()"></textarea>
+      <label class="field-label" style="margin-top:8px;">重要時刻・価格・状況メモ</label>
+      <textarea id="envTimeline" placeholder="例：&#10;9:22 59,000円 キリ番で売買の攻防&#10;9:28 59,130円 大量約定を伴う上昇" oninput="saveAll()"></textarea>
+    </div>
+
+    <!-- 4. シナリオ ＆ 重要価格帯 -->
+    <div class="env-section">
+      <div class="env-section-title">4. シナリオ ＆ 重要価格帯</div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div>
+          <label class="field-label">シナリオA（押し目買い等）</label>
+          <textarea id="envScenarioA" placeholder="例：突破した抵抗帯が支持帯として機能。下値を切り上げ、59,270〜59,300円を再度試す。" oninput="saveAll()"></textarea>
+        </div>
+        <div>
+          <label class="field-label">シナリオB（調整売り等）</label>
+          <textarea id="envScenarioB" placeholder="例：4時間足75MAに阻まれ、右側の山が低くなる。「山3つ」のパターン形成。" oninput="saveAll()"></textarea>
+        </div>
+      </div>
+      <label class="field-label">重要価格帯（価格・意味）</label>
+      <textarea id="envKeyPrices" placeholder="例：&#10;59,550円 15分足+3σ付近&#10;59,300円 強い抵抗帯・15分足+2σ付近&#10;59,000円 心理的節目・15分足10MA付近" oninput="saveAll()"></textarea>
+    </div>
+
+    <!-- 5. 教訓・検証課題・総括 -->
+    <div class="env-section" style="margin-bottom:0;">
+      <div class="env-section-title">5. 教訓・検証課題・総括</div>
+      <label class="field-label">教訓（待ち姿勢・エントリー位置・心理面）</label>
+      <textarea id="envLessons" placeholder="例：射程圏内に入るまで待つ。高値突破と押し目買いを混同しない。FOMO警戒。" oninput="saveAll()"></textarea>
+      <label class="field-label" style="margin-top:8px;">検証課題</label>
+      <textarea id="envTasks" placeholder="例：見送ったトレードの結果を記録し、損失回避と機会損失を統計化する。" oninput="saveAll()"></textarea>
+      <label class="field-label" style="margin-top:8px;">本日の総括</label>
+      <textarea id="envSummary" placeholder="例：4時間足の戻り売り勢力と15分足の押し目買い勢力が衝突する局面。調整の深さを観察する段階。" oninput="saveAll()"></textarea>
     </div>
   </div>
 
@@ -421,6 +489,16 @@ function loadTradeDate(dateStr) {
   document.getElementById('winFactors').value = rec.tradeWinFactors || '';
   document.getElementById('loseFactors').value = rec.tradeLoseFactors || '';
 
+  const env = rec.marketEnv || {};
+  document.getElementById('envOverview').value = env.overview || '';
+  document.getElementById('envTimeline').value = env.timeline || '';
+  document.getElementById('envScenarioA').value = env.scenarioA || '';
+  document.getElementById('envScenarioB').value = env.scenarioB || '';
+  document.getElementById('envKeyPrices').value = env.keyPrices || '';
+  document.getElementById('envLessons').value = env.lessons || '';
+  document.getElementById('envTasks').value = env.tasks || '';
+  document.getElementById('envSummary').value = env.summary || '';
+
   renderSessions();
 }
 
@@ -433,6 +511,16 @@ function saveAll() {
   existing.tradeEntryBasis = document.getElementById('entryBasis').value;
   existing.tradeWinFactors = document.getElementById('winFactors').value;
   existing.tradeLoseFactors = document.getElementById('loseFactors').value;
+  existing.marketEnv = {
+    overview: document.getElementById('envOverview').value,
+    timeline: document.getElementById('envTimeline').value,
+    scenarioA: document.getElementById('envScenarioA').value,
+    scenarioB: document.getElementById('envScenarioB').value,
+    keyPrices: document.getElementById('envKeyPrices').value,
+    lessons: document.getElementById('envLessons').value,
+    tasks: document.getElementById('envTasks').value,
+    summary: document.getElementById('envSummary').value
+  };
 
   db[dateStr] = existing;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -962,14 +1050,17 @@ function analyzeAndDistributeNote(showAlertIfEmpty = true) {
   const winList = [];
   const loseList = [];
 
-  const basisRegex = /(板が|板を|トレンド|チャート|サポート|レジスタンス|節目|移動平均|線|ボリンジャー|出来高|気配|環境|目線|売りで入|買いで入|エントリー|狙い|シナリオ|寄り付き|指標|押し目|戻り)/;
-  const winRegex = /(勝て|利確|プラス|乗れ|順張り|根拠通り|ルール通り|引きつけ|冷静|バッチリ|うまく|取れ|伸びに|耐えられ|証憑|勝ちパターン|優位性|機能し)/;
-  const loseRegex = /(負け|損切|マイナス|焦っ|飛び乗り|遅れ|逆張り|感情|ルール違反|我慢でき|掴ん|やられ|反省|ミス|微損|早すぎ|改善)/;
+  const basisRegex = /(板が|板を|トレンド|チャート|サポート|レジスタンス|節目|移動平均|線|ボリンジャー|出来高|気配|環境|目線|売りで入|買いで入|エントリー|狙い|シナリオ|寄り付き|指標|押し目|戻り|下がりきって|しっぽ|深くは狙わ)/;
+  const winRegex = /(勝因|勝て|勝ち|利確|プラス|乗れ|順張り|根拠通り|ルール通り|引きつけ|引き付け|早い段階で決済|冷静|バッチリ|うまく|取れ|伸びに|耐えられ|証憑|勝ちパターン|優位性|機能し)/;
+  const loseRegex = /(負け|敗因|損切|マイナス|焦っ|飛び乗り|遅れ|逆張り|感情|ルール違反|我慢でき|掴ん|やられ|反省|ミス|微損|早すぎ|改善)/;
 
   sentences.forEach(s => {
     const clauses = s.split(/(?:だが、|けれど、|けど、|しかし、|でも|それで、)/).map(c => c.trim()).filter(Boolean);
     clauses.forEach(c => {
-      const cleaned = c.replace(/^(あと|まあ|なんか|結局|それで)\s*/, '');
+      const cleaned = c.replace(/^(あと|まあ|なんか|結局|それで|でも|しかし)\s*/, '').trim();
+      // 1〜2文字の孤立した語尾・ゴミ断片（「か」「ね」「よ」等）を除外
+      if (cleaned.length <= 2) return;
+
       const isBasis = basisRegex.test(cleaned);
       const isWin = winRegex.test(cleaned);
       const isLose = loseRegex.test(cleaned);
@@ -979,11 +1070,9 @@ function analyzeAndDistributeNote(showAlertIfEmpty = true) {
       } else if (isWin && !isLose) {
         winList.push('・' + cleaned);
       } else if (isWin && isLose) {
-        if (/損切|マイナス|焦っ|飛び乗り|遅れ|反省|微損|改善/.test(cleaned)) loseList.push('・' + cleaned);
+        if (/損切|マイナス|焦っ|飛び乗り|遅れ|反省|微損|改善|敗因/.test(cleaned)) loseList.push('・' + cleaned);
         else winList.push('・' + cleaned);
-      }
-
-      if (isBasis || (!isWin && !isLose)) {
+      } else if (isBasis || (!isWin && !isLose)) {
         basisList.push('・' + cleaned);
       }
     });

@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f172a">
-<title>My Life Management (MLM v5.7)</title>
+<title>My Life Management (MLM v5.71)</title>
 <style>
   :root {
     --primary: #0f172a;
@@ -108,6 +108,33 @@
     font-size: 14.5px; background: #fff; font-family: inherit; color: var(--text);
   }
   textarea { min-height: 76px; resize: vertical; line-height: 1.5; }
+
+  /* 入力時の領域拡大・文字サイズ拡大（MLM v5.71） */
+  input[type="text"], input[type="number"], input[type="time"], select, textarea {
+    transition: font-size 0.15s ease, padding 0.15s ease, min-height 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  input[type="time"]:focus,
+  select:focus,
+  textarea:focus {
+    font-size: 18px;
+    padding: 12px 13px;
+    border-color: var(--accent);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
+    background: #ffffff;
+    position: relative;
+    z-index: 20;
+  }
+  textarea:focus {
+    min-height: 140px;
+    line-height: 1.65;
+  }
+  #freeMemo:focus {
+    min-height: 280px;
+  }
+
 
   .sleep-badge {
     display: inline-block; background: #dbeafe; color: #1e40af; font-weight: 800;
@@ -234,7 +261,7 @@
 
 <header>
   <div class="header-top">
-    <div class="header-title">📋 My Life Management <span class="badge-ver">v5.7</span></div>
+    <div class="header-title">📋 My Life Management <span class="badge-ver">v5.71</span></div>
     <div class="save-status" id="saveStatus">● 自動保存済</div>
   </div>
   <div class="header-actions">
@@ -1264,14 +1291,15 @@ function escapeHtml(str) {
 
 const CHANGELOG_DATA = [
   {
-    ver: 'v5.7（2026-12-18）',
+    ver: 'v5.71（2026-12-18）',
     changes: [
       '健康：腕立て伏せ・腹筋のセット別回数入力欄を復活',
       '食事・栄養：栄養バランス評価（総合評価・コメント）フィールドを復活',
       '家計簿：標題変更、「買物」区分追加、金額入力時のフォーカス維持修正、レカン訪問500円自動計上',
       '毎日ルーティン：「掃除」を廃止し「洗濯」をデフォルト化（6種チップ・品目メモ・前回実施日/経過日数・完了連動）',
       '行動記録：初期閉鎖＋「＋ 行動記録」ボタン押下でモーダル展開（12種ドロップダウン・自由記述・検索/絞り込み）',
-      '予定・タスク：予定（開始/終了時刻・GoogleカレンダーURL連携）とタスクを分離'
+      '予定・タスク：予定（開始/終了時刻・GoogleカレンダーURL連携）とタスクを分離',
+      'UI：入力フィールドのフォーカス時に領域拡大・文字サイズ拡大（18px・青枠ハイライト・textarea拡張）を適用'
     ]
   },
   {

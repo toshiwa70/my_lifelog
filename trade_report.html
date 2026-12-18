@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f172a">
-<title>トレードレポート (v1.2) - MLM 連携</title>
+<title>トレードレポート (v1.21) - MLM 連携</title>
 <style>
   :root {
     --primary: #0f172a;
@@ -121,7 +121,6 @@
     background: #fff; font-family: inherit; color: var(--text);
   }
 
-  /* 雑多放り込み原文ボックス */
   .raw-dump-box {
     background: #fffbeb;
     border: 1.5px solid #f59e0b;
@@ -162,7 +161,6 @@
     color: var(--text);
   }
 
-  /* セッション別明細カード */
   .session-list-wrap { margin-top: 14px; border-top: 1px dashed #cbd5e1; padding-top: 12px; }
   .session-card {
     background: #f8fafc; border: 1px solid #94a3b8; border-left: 5px solid var(--primary-sub);
@@ -192,9 +190,36 @@
   select, input[type="text"], input[type="number"], textarea {
     width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px;
     font-size: 14px; background: #fff; font-family: inherit; color: var(--text);
+    transition: font-size 0.15s ease, padding 0.15s ease, min-height 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   }
 
-  /* 複数時間帯チップ（v1.2） */
+  /* 入力時の領域拡大・文字サイズ拡大（MLM v5.71 共通仕様） */
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  input[type="date"]:focus,
+  select:focus,
+  textarea:focus {
+    font-size: 18px;
+    padding: 12px 13px;
+    border-color: var(--accent);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
+    background: #ffffff;
+    position: relative;
+    z-index: 20;
+  }
+  textarea:focus {
+    min-height: 150px;
+    line-height: 1.65;
+  }
+  #analysisPasteBox:focus,
+  #tradeChatNote:focus {
+    min-height: 220px;
+  }
+  .session-env-box textarea:focus {
+    min-height: 130px;
+  }
+
   .slot-chips-wrap {
     display: flex;
     flex-wrap: wrap;
@@ -230,7 +255,6 @@
     color: var(--primary-sub); font-weight: 800; font-size: 13.5px; border-radius: 8px; cursor: pointer; margin-top: 4px;
   }
 
-  /* セッション内アコーディオン（環境認識・シナリオ・教訓） */
   .session-env-box {
     margin-top: 10px;
     background: #eff6ff;
@@ -250,7 +274,6 @@
     line-height: 1.45;
   }
 
-  /* 振り分け先（エントリー根拠・証憑・反省）の3枠表示 */
   .dist-divider {
     margin: 14px 0 10px 0;
     padding-top: 10px;
@@ -276,7 +299,6 @@
   .factor-card.lose-box .factor-head { color: #991b1b; }
   .factor-card textarea { min-height: 68px; font-size: 13.5px; line-height: 1.45; }
 
-  /* ③ 1日の振り返り・雑感・検証課題・総括 */
   .env-section {
     background: #f8fafc;
     border: 1px solid #cbd5e1;
@@ -297,7 +319,7 @@
   <div class="header-top">
     <div class="header-left">
       <button type="button" class="btn-back-mlm" onclick="backToMLM()">◀ MLMへ戻る</button>
-      <div class="header-title">📈 トレードレポート <span class="badge-ver">v1.2</span></div>
+      <div class="header-title">📈 トレードレポート <span class="badge-ver">v1.21</span></div>
     </div>
     <div class="save-status" id="saveStatus">● MLM連動済</div>
   </div>
@@ -313,7 +335,6 @@
     <button type="button" onclick="changeDate(1)">翌日 ▶</button>
   </div>
 
-  <!-- 当日サマリー -->
   <div class="summary-grid">
     <div class="sum-box">
       <div class="sum-val" id="sumPnL">0 円</div>
@@ -331,7 +352,6 @@
 
   <div id="feedbackBanner" class="feedback-banner"></div>
 
-  <!-- 【フィールド1】トレード分析結果（チャットからコピーして貼り付け） -->
   <div class="card">
     <div class="card-title">
       <span>① トレード分析結果（チャットからコピーして貼り付け）</span>
@@ -345,7 +365,6 @@
       <button type="button" class="btn btn-sub" onclick="document.getElementById('analysisPasteBox').value=''">クリア</button>
     </div>
 
-    <!-- セッション一覧（最新セッションが一番上に表示） -->
     <div class="session-list-wrap" id="sessionsSectionWrap">
       <div style="font-size:13px; font-weight:800; color:#1e3a8a; margin-bottom:8px;">
         📋 セッション別トレード記録（各セッション内に環境認識・シナリオ・教訓を保持）
@@ -355,7 +374,6 @@
     </div>
   </div>
 
-  <!-- 【フィールド2】会話・音声メモ（原文保存） ＆ 証憑・反省・根拠への自動振り分け -->
   <div class="card">
     <div class="card-title">
       <span>② トレード会話・音声メモ ＆ 項目別自動振り分け</span>
@@ -367,7 +385,7 @@
         <span>🗣️ 雑多放り込み原文ボックス（会話・音声メモを丸ごと保存）</span>
         <span class="raw-keep-badge">振り分け後も原文保持</span>
       </div>
-      <textarea id="tradeChatNote" class="raw-dump-textarea" placeholder="マイク音声や会話口調で、エントリー理由・板やチャートの様子・反省・気づきを何でも雑多に放り込んでください。&#10;例：寄り付きで板が厚くて20日線も下向きだったから売りで入った。最初は焦って損切りが遅れたけど、後半は戻り売りの根拠通りに引きつけて利確できた。これが勝ちパターンだな。" oninput="saveAll()"></textarea>
+      <textarea id="tradeChatNote" class="raw-dump-textarea" placeholder="マイク音声や会話口調で、エントリー理由・板やチャートの様子・反省・気づきを何でも雑多に放り込んでください。" oninput="saveAll()"></textarea>
 
       <div class="btn-row">
         <button type="button" class="btn btn-mic" id="micBtn" onclick="toggleSpeech()">🎤 音声入力</button>
@@ -396,7 +414,6 @@
     </div>
   </div>
 
-  <!-- 【フィールド3】1日の振り返り・雑感・検証課題・総括 -->
   <div class="card">
     <div class="card-title">
       <span>③ 1日の振り返り・雑感・検証課題・総括</span>
@@ -407,7 +424,7 @@
       <label class="field-label">検証課題（次回の確認テーマ）</label>
       <textarea id="envTasks" placeholder="例：見送ったトレードの結果を記録し、損失回避と機会損失を統計化する。" oninput="saveAll()"></textarea>
       <label class="field-label" style="margin-top:8px;">1日の総括・雑感</label>
-      <textarea id="envSummary" placeholder="例：4時間足の戻り売り勢力と15分足の押し目買い勢力が衝突する局面。調整の深さを観察する段階。" oninput="saveAll()"></textarea>
+      <textarea id="envSummary" placeholder="例：4時間足の戻り売り勢力と15分足の押し目買い勢力が衝突する局面。" oninput="saveAll()"></textarea>
     </div>
   </div>
 
@@ -415,21 +432,7 @@
 
 <script>
 const STORAGE_KEY = 'toshio_daily_lifelog_v4';
-
-const MULTI_SLOTS = [
-  '9時台',
-  '10時台',
-  '11時台',
-  '12時台',
-  '13時台',
-  '14時台',
-  '15時台',
-  '欧州(16〜21)',
-  'NY(21〜24)',
-  '深夜(0〜5)',
-  '複数時間帯（統合）',
-  '日中〜ナイト（統合）'
-];
+const MULTI_SLOTS = ['9時台','10時台','11時台','12時台','13時台','14時台','15時台','欧州(16〜21)','NY(21〜24)','深夜(0〜5)','複数時間帯（統合）','日中〜ナイト（統合）'];
 const TRADE_STYLES = ['秒スキャ', 'デイトレ標準', 'デイトレ標準＋秒スキャ', 'スイング'];
 const TRADE_SYMBOLS = ['日経225ミニ', '日経225マイクロ', 'USD/JPY', '日本株現物', 'その他'];
 const TRADE_SIDES = ['買い', '売り', '両方'];
@@ -440,26 +443,18 @@ let sessions = [];
 let rawExecutions = [];
 let autoHighlightedIdx = -1;
 
-function backToMLM() {
-  saveAll();
-  window.location.href = './index.html';
-}
-
+function backToMLM() { saveAll(); window.location.href = './index.html'; }
 function init() {
   const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    try { db = JSON.parse(saved); } catch(e) { db = {}; }
-  }
+  if (saved) { try { db = JSON.parse(saved); } catch(e) { db = {}; } }
   const todayStr = getTodayStr();
   document.getElementById('currentDate').value = todayStr;
   loadTradeDate(todayStr);
 }
-
 function getTodayStr() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
-
 function changeDate(delta) {
   const cur = document.getElementById('currentDate').value || getTodayStr();
   const d = new Date(cur + 'T00:00:00');
@@ -468,13 +463,7 @@ function changeDate(delta) {
   document.getElementById('currentDate').value = next;
   loadTradeDate(next);
 }
-
-function goToday() {
-  const t = getTodayStr();
-  document.getElementById('currentDate').value = t;
-  loadTradeDate(t);
-}
-
+function goToday() { const t = getTodayStr(); document.getElementById('currentDate').value = t; loadTradeDate(t); }
 function showBanner(msg, isWarn = false) {
   const el = document.getElementById('feedbackBanner');
   if (!el) return;
@@ -482,7 +471,6 @@ function showBanner(msg, isWarn = false) {
   el.className = isWarn ? 'feedback-banner warn' : 'feedback-banner';
   el.style.display = 'block';
 }
-
 function normalizeSlotToMulti(slotStr) {
   if (!slotStr) return ['9時台'];
   if (MULTI_SLOTS.includes(slotStr)) return [slotStr];
@@ -499,42 +487,26 @@ function normalizeSlotToMulti(slotStr) {
   if (s.includes('深夜') || s.includes('ナイト')) return ['深夜(0〜5)'];
   return ['9時台'];
 }
-
 function loadTradeDate(dateStr) {
   autoHighlightedIdx = -1;
   const el = document.getElementById('feedbackBanner');
   if (el) el.style.display = 'none';
-
   const rec = db[dateStr] || { date: dateStr };
   sessions = Array.isArray(rec.tradeSessions) ? JSON.parse(JSON.stringify(rec.tradeSessions)) : [];
   sessions = sessions.map(s => {
     const slots = Array.isArray(s.slots) && s.slots.length > 0 ? s.slots : normalizeSlotToMulti(s.slot);
-    return Object.assign({
-      slots: slots,
-      slot: slots[0] || '',
-      envOverview: '',
-      envTimeline: '',
-      envScenarioA: '',
-      envScenarioB: '',
-      envKeyPrices: '',
-      envLessons: ''
-    }, s, { slots });
+    return Object.assign({ slots, slot: slots[0] || '', envOverview: '', envTimeline: '', envScenarioA: '', envScenarioB: '', envKeyPrices: '', envLessons: '' }, s, { slots });
   });
-
   rawExecutions = Array.isArray(rec.tradeRawExecutions) ? JSON.parse(JSON.stringify(rec.tradeRawExecutions)) : [];
-
   document.getElementById('tradeChatNote').value = rec.tradeChatNote || '';
   document.getElementById('entryBasis').value = rec.tradeEntryBasis || '';
   document.getElementById('winFactors').value = rec.tradeWinFactors || '';
   document.getElementById('loseFactors').value = rec.tradeLoseFactors || '';
-
   const env = rec.marketEnv || {};
   document.getElementById('envTasks').value = env.tasks || '';
   document.getElementById('envSummary').value = env.summary || '';
-
   renderSessions();
 }
-
 function saveAll() {
   const dateStr = document.getElementById('currentDate').value || getTodayStr();
   const existing = db[dateStr] || { date: dateStr };
@@ -544,728 +516,186 @@ function saveAll() {
   existing.tradeEntryBasis = document.getElementById('entryBasis').value;
   existing.tradeWinFactors = document.getElementById('winFactors').value;
   existing.tradeLoseFactors = document.getElementById('loseFactors').value;
-  existing.marketEnv = Object.assign({}, existing.marketEnv || {}, {
-    tasks: document.getElementById('envTasks').value,
-    summary: document.getElementById('envSummary').value
-  });
-
+  existing.marketEnv = Object.assign({}, existing.marketEnv || {}, { tasks: document.getElementById('envTasks').value, summary: document.getElementById('envSummary').value });
   db[dateStr] = existing;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-
-  const st = document.getElementById('saveStatus');
-  st.textContent = '● 保存済 (' + new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'}) + ')';
+  document.getElementById('saveStatus').textContent = '● 保存済 (' + new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'}) + ')';
 }
-
-function normalizeText(str) {
-  return String(str || '')
-    .replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
-    .replace(/，/g, ',').replace(/－/g, '-').replace(/＋/g, '+').replace(/：/g, ':');
-}
-
-function getPreviousDateStr(dateStr) {
-  const d = new Date(dateStr + 'T00:00:00');
-  d.setDate(d.getDate() - 1);
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-}
-
-function isLateNightTime(hhmm) {
-  const mins = timeToMinutes(hhmm);
-  if (mins === null) return false;
-  return mins >= 0 && mins < 6 * 60; // 00:00〜05:59
-}
-
+function normalizeText(str) { return String(str || '').replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0)).replace(/，/g, ',').replace(/－/g, '-').replace(/＋/g, '+').replace(/：/g, ':'); }
+function getPreviousDateStr(dateStr) { const d = new Date(dateStr + 'T00:00:00'); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function timeToMinutes(hhmm) { const m = String(hhmm || '').match(/(\d{1,2}):(\d{1,2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+function isLateNightTime(hhmm) { const mins = timeToMinutes(hhmm); return mins !== null && mins >= 0 && mins < 6 * 60; }
 function resolveBusinessDate(rawDateStr, startTimeStr, slotsArr) {
-  const baseDate = (rawDateStr && /^\d{4}-\d{2}-\d{2}$/.test(rawDateStr))
-    ? rawDateStr
-    : (document.getElementById('currentDate').value || getTodayStr());
-
+  const baseDate = (rawDateStr && /^\d{4}-\d{2}-\d{2}$/.test(rawDateStr)) ? rawDateStr : (document.getElementById('currentDate').value || getTodayStr());
   const hasLateNightSlot = Array.isArray(slotsArr) && slotsArr.includes('深夜(0〜5)');
-  if (isLateNightTime(startTimeStr) || hasLateNightSlot) {
-    // JSON側に明示的な日付がある場合（例: 2026-12-17 00:57）は前日（2026-12-16）へ補正
-    if (rawDateStr && /^\d{4}-\d{2}-\d{2}$/.test(rawDateStr)) {
-      return { targetDate: getPreviousDateStr(rawDateStr), shifted: true };
-    }
-    return { targetDate: baseDate, shifted: false };
+  if ((isLateNightTime(startTimeStr) || hasLateNightSlot) && rawDateStr && /^\d{4}-\d{2}-\d{2}$/.test(rawDateStr)) {
+    return { targetDate: getPreviousDateStr(rawDateStr), shifted: true };
   }
   return { targetDate: baseDate, shifted: false };
 }
-
 function upsertSessionsToTopForDate(dateStr, newList) {
   const rec = db[dateStr] || { date: dateStr };
   let list = Array.isArray(rec.tradeSessions) ? JSON.parse(JSON.stringify(rec.tradeSessions)) : [];
   newList.forEach(item => {
-    const dupIdx = list.findIndex(existing =>
-      (existing.splitReason && item.splitReason && existing.splitReason === item.splitReason) ||
-      (existing.note && item.note && existing.note === item.note)
-    );
+    const dupIdx = list.findIndex(existing => (existing.splitReason && item.splitReason && existing.splitReason === item.splitReason) || (existing.note && item.note && existing.note === item.note));
     if (dupIdx !== -1) list.splice(dupIdx, 1);
   });
   rec.tradeSessions = newList.concat(list);
   db[dateStr] = rec;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 }
-
-function upsertSessionsToTop(newList) {
-  newList.forEach(item => {
-    const dupIdx = sessions.findIndex(existing =>
-      (existing.splitReason && item.splitReason && existing.splitReason === item.splitReason) ||
-      (existing.note && item.note && existing.note === item.note)
-    );
-    if (dupIdx !== -1) {
-      sessions.splice(dupIdx, 1);
-    }
-  });
-  sessions = newList.concat(sessions);
-  autoHighlightedIdx = 0;
-}
-
-/* ===== 【フィールド1】チャット解析データの取り込み（ナイトも当日維持） ===== */
 function applyImportedAnalysisData() {
   const rawInput = document.getElementById('analysisPasteBox').value.trim();
-  if (!rawInput) {
-    showBanner('⚠️ 貼り付け欄が空です。チャットでコピーした解析データを貼り付けてください。', true);
-    return;
-  }
-
+  if (!rawInput) { showBanner('⚠️ 貼り付け欄が空です。', true); return; }
   try {
     const jsonMatch = rawInput.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
-      // 営業日ベース自動補正：00:00〜05:59 のナイトセッションは前日（-1日）へ自動振り分け
       if (Array.isArray(parsed.sessions) && parsed.sessions.length > 0) {
         let lastTargetDate = document.getElementById('currentDate').value || getTodayStr();
         let shiftedCount = 0;
-
         const addedSessions = parsed.sessions.map(s => {
           const settleCnt = Number(s.count) || ((Number(s.wins) || 0) + (Number(s.losses) || 0)) || 1;
           const entryCnt = Number(s.entryCount) || settleCnt;
-          const slotsArr = (Array.isArray(s.slots) && s.slots.length > 0)
-            ? s.slots
-            : normalizeSlotToMulti(s.slot || mapTimeToSlot(s.startTime || '09:00'));
-
-          const startT = s.startTime || '';
-          const resDate = resolveBusinessDate(parsed.date || s.date || '', startT, slotsArr);
+          const slotsArr = (Array.isArray(s.slots) && s.slots.length > 0) ? s.slots : normalizeSlotToMulti(s.slot || mapTimeToSlot(s.startTime || '09:00'));
+          const resDate = resolveBusinessDate(parsed.date || s.date || '', s.startTime || '', slotsArr);
           if (resDate.shifted) shiftedCount++;
           lastTargetDate = resDate.targetDate;
-
           return {
-            _targetDate: resDate.targetDate,
-            slots: slotsArr,
-            slot: slotsArr.join('・'),
-            style: s.style || 'デイトレ標準＋秒スキャ',
-            symbol: s.symbol || '日経225マイクロ',
-            customSymbol: '',
-            entryCount: entryCnt,
-            count: settleCnt,
-            wins: s.wins !== undefined ? s.wins : '',
-            losses: s.losses !== undefined ? s.losses : '',
-            side: s.side || '売り',
-            result: s.result || ((Number(s.pnl) || 0) > 0 ? '勝ち' : ((Number(s.pnl) || 0) < 0 ? '負け' : '引分')),
-            pnl: s.pnl !== undefined ? Number(s.pnl) : '',
-            splitReason: s.splitReason || 'チャット解析セッション',
-            isAutoImported: true,
-            note: s.note || '',
-            envOverview: s.envOverview || '',
-            envTimeline: s.envTimeline || '',
-            envScenarioA: s.envScenarioA || '',
-            envScenarioB: s.envScenarioB || '',
-            envKeyPrices: s.envKeyPrices || '',
-            envLessons: s.envLessons || ''
+            _targetDate: resDate.targetDate, slots: slotsArr, slot: slotsArr.join('・'), style: s.style || 'デイトレ標準＋秒スキャ',
+            symbol: s.symbol || '日経225マイクロ', customSymbol: '', entryCount: entryCnt, count: settleCnt,
+            wins: s.wins !== undefined ? s.wins : '', losses: s.losses !== undefined ? s.losses : '',
+            side: s.side || '売り', result: s.result || ((Number(s.pnl) || 0) > 0 ? '勝ち' : ((Number(s.pnl) || 0) < 0 ? '負け' : '引分')),
+            pnl: s.pnl !== undefined ? Number(s.pnl) : '', splitReason: s.splitReason || 'チャット解析セッション', isAutoImported: true,
+            note: s.note || '', envOverview: s.envOverview || '', envTimeline: s.envTimeline || '', envScenarioA: s.envScenarioA || '',
+            envScenarioB: s.envScenarioB || '', envKeyPrices: s.envKeyPrices || '', envLessons: s.envLessons || ''
           };
         });
-
-        // 日付ごとに振り分け保存
         const byDate = {};
-        addedSessions.forEach(item => {
-          const dt = item._targetDate;
-          delete item._targetDate;
-          if (!byDate[dt]) byDate[dt] = [];
-          byDate[dt].push(item);
-        });
-        Object.keys(byDate).forEach(dt => {
-          upsertSessionsToTopForDate(dt, byDate[dt]);
-        });
-
-        // 反映された日付へ画面を切り替えて表示
+        addedSessions.forEach(item => { const dt = item._targetDate; delete item._targetDate; (byDate[dt] = byDate[dt] || []).push(item); });
+        Object.keys(byDate).forEach(dt => upsertSessionsToTopForDate(dt, byDate[dt]));
         document.getElementById('currentDate').value = lastTargetDate;
         loadTradeDate(lastTargetDate);
         autoHighlightedIdx = 0;
         renderSessions();
-
-        const shiftMsg = shiftedCount > 0 ? `（深夜0〜5時台のため前日 ${lastTargetDate} へ自動補正済）` : '';
-        showBanner(`✅ ${addedSessions.length}セッションを ${lastTargetDate} の先頭に反映しました！${shiftMsg}`);
-        return;
-      }
-      if (Array.isArray(parsed.executions) && parsed.executions.length > 0) {
-        rawExecutions = parsed.executions;
-        autoGroupExecutionsToSessions(true);
-        return;
-      }
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        rawExecutions = parsed;
-        autoGroupExecutionsToSessions(true);
+        showBanner(`✅ ${addedSessions.length}セッションを ${lastTargetDate} の先頭に反映しました！`);
         return;
       }
     }
-
-    const norm = normalizeText(rawInput);
-    const lines = norm.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-
-    const sessionLines = lines.filter(l => /セッション/.test(l) && /([+-]?\d[\d,]*)\s*円/.test(l));
-    if (sessionLines.length > 0) {
-      const parsedSessions = sessionLines.map((line, i) => {
-        const timeM = line.match(/(\d{1,2}:\d{2})/);
-        const wlM = line.match(/(\d+)勝\s*(\d+)敗/);
-        const pnlM = line.match(/([+-]?\d[\d,]*)\s*円/);
-        const entryM = line.match(/エントリー\s*(\d+)回/);
-        const pnlVal = pnlM ? Number(pnlM[1].replace(/,/g, '')) : 0;
-        const wVal = wlM ? Number(wlM[1]) : (pnlVal > 0 ? 1 : 0);
-        const lVal = wlM ? Number(wlM[2]) : (pnlVal < 0 ? 1 : 0);
-        const settleVal = (wVal + lVal) || 1;
-        const entryVal = entryM ? Number(entryM[1]) : settleVal;
-        const symVal = /ミニ/.test(line) ? '日経225ミニ' : (/USD|ドル/i.test(line) ? 'USD/JPY' : '日経225マイクロ');
-        const sideVal = /買い/.test(line) && !/売り/.test(line) ? '買い' : (/売り/.test(line) && !/買い/.test(line) ? '売り' : '両方');
-        const slotVal = mapTimeToSlot(timeM ? timeM[1] : '09:00');
-
-        return {
-          slots: [slotVal],
-          slot: slotVal,
-          style: 'デイトレ標準＋秒スキャ',
-          symbol: symVal,
-          customSymbol: '',
-          entryCount: entryVal,
-          count: settleVal,
-          wins: wVal,
-          losses: lVal,
-          side: sideVal,
-          result: pnlVal > 0 ? '勝ち' : (pnlVal < 0 ? '負け' : '引分'),
-          pnl: pnlVal,
-          splitReason: `セッション#${i + 1}`,
-          isAutoImported: true,
-          note: line,
-          envOverview: '', envTimeline: '', envScenarioA: '', envScenarioB: '', envKeyPrices: '', envLessons: ''
-        };
-      });
-
-      upsertSessionsToTop(parsedSessions);
-      renderSessions();
-      saveAll();
-      showBanner(`✅ ${parsedSessions.length}セッションを現在の日付の先頭に反映しました！`);
-      return;
-    }
-
-    const extracted = [];
-    let defaultSymbol = /ミニ/.test(norm) ? '日経225ミニ' : '日経225マイクロ';
-    lines.forEach(line => {
-      const timeM = line.match(/(\d{1,2}:\d{2})(?::\d{2})?/);
-      const hasTrade = /(新規売|新規買|決済買|決済売|利確|損切|買い|売り)/.test(line);
-      if (!timeM || !hasTrade) return;
-
-      let sideVal = '売り';
-      if (/新規買|決済売|買い/.test(line) && !/新規売|決済買|売り/.test(line)) sideVal = '買い';
-
-      let pnlVal = 0;
-      const pnlM = line.match(/([+-]\s*\d[\d,]*)/);
-      if (pnlM) pnlVal = Number(pnlM[1].replace(/\s+/g, '').replace(/,/g, '')) || 0;
-
-      let actionVal = '新規';
-      if (/決済|利確|損切/.test(line) || pnlVal !== 0) actionVal = pnlVal < 0 ? '損切' : '利確';
-
-      extracted.push({
-        time: timeM[1],
-        symbol: defaultSymbol,
-        side: sideVal,
-        action: actionVal,
-        pnl: pnlVal,
-        isMiss: false
-      });
-    });
-
-    if (extracted.length > 0) {
-      rawExecutions = extracted;
-      autoGroupExecutionsToSessions(true);
-    } else {
-      showBanner('⚠️ 貼り付けたテキストから数値・セッション情報を読み取れませんでした。', true);
-    }
-  } catch (err) {
-    showBanner(`⚠️ データ読込エラー: ${err.message}`, true);
-  }
+    showBanner('⚠️ JSONのsessions配列を確認してください。', true);
+  } catch (err) { showBanner(`⚠️ データ読込エラー: ${err.message}`, true); }
 }
-
-function timeToMinutes(hhmm) {
-  const m = String(hhmm || '').match(/(\d{1,2}):(\d{1,2})/);
-  if (!m) return null;
-  return Number(m[1]) * 60 + Number(m[2]);
-}
-
 function mapTimeToSlot(hhmm) {
   const mins = timeToMinutes(hhmm);
   if (mins === null) return '9時台';
   const h = Math.floor(mins / 60);
-  if (h === 9) return '9時台';
-  if (h === 10) return '10時台';
-  if (h === 11) return '11時台';
-  if (h === 12) return '12時台';
-  if (h === 13) return '13時台';
-  if (h === 14) return '14時台';
-  if (h === 15) return '15時台';
+  if (h >= 9 && h <= 15) return `${h}時台`;
   if (h >= 16 && h <= 20) return '欧州(16〜21)';
   if (h >= 21 && h <= 23) return 'NY(21〜24)';
   return '深夜(0〜5)';
 }
-
-function autoGroupExecutionsToSessions(replaceExistingAuto = true) {
-  if (rawExecutions.length === 0) return;
-
-  const sorted = [...rawExecutions].sort((a, b) => (timeToMinutes(a.time) || 0) - (timeToMinutes(b.time) || 0));
-  const groups = [];
-  let curGroup = null;
-
-  sorted.forEach(item => {
-    const curMins = timeToMinutes(item.time);
-    if (!curGroup) {
-      curGroup = {
-        startTime: item.time,
-        endTime: item.time,
-        lastMins: curMins,
-        symbol: item.symbol,
-        side: item.side,
-        items: [item],
-        splitReason: '初回セッション'
-      };
-      return;
-    }
-
-    const timeGap = (curMins !== null && curGroup.lastMins !== null) ? (curMins - curGroup.lastMins) : 0;
-    const isDirectionChanged = (item.side !== curGroup.side) && !item.isMiss;
-    const isSymbolChanged = (item.symbol !== curGroup.symbol);
-    const isTimeGapExceeded = (timeGap >= 8);
-
-    if (isDirectionChanged || isSymbolChanged || isTimeGapExceeded) {
-      groups.push(curGroup);
-      let reason = `時間間隔空き（${timeGap}分後）`;
-      if (isDirectionChanged) reason = `売買方向反転（${curGroup.side}→${item.side}）`;
-      else if (isSymbolChanged) reason = '銘柄変更';
-
-      curGroup = {
-        startTime: item.time,
-        endTime: item.time,
-        lastMins: curMins,
-        symbol: item.symbol,
-        side: item.side,
-        items: [item],
-        splitReason: reason
-      };
-    } else {
-      curGroup.items.push(item);
-      curGroup.endTime = item.time;
-      if (curMins !== null) curGroup.lastMins = curMins;
-    }
-  });
-  if (curGroup) groups.push(curGroup);
-
-  const generatedSessions = groups.map(g => {
-    let wins = 0;
-    let losses = 0;
-    let totalPnL = 0;
-    let settledCount = 0;
-    let entryCount = 0;
-    const slotSet = new Set();
-
-    g.items.forEach(it => {
-      slotSet.add(mapTimeToSlot(it.time));
-      const p = Number(it.pnl) || 0;
-      totalPnL += p;
-      if (it.action === '新規') { entryCount++; }
-      else if (it.action === '利確' || p > 0) { wins++; settledCount++; }
-      else if (it.action === '損切' || p < 0) { losses++; settledCount++; }
-    });
-
-    const slotsArr = Array.from(slotSet);
-    const tradeCount = settledCount > 0 ? settledCount : g.items.length;
-    const finalEntryCount = entryCount > 0 ? entryCount : tradeCount;
-    const durationMins = (timeToMinutes(g.endTime) || 0) - (timeToMinutes(g.startTime) || 0);
-    const estimatedStyle = durationMins <= 5 ? '秒スキャ' : (durationMins <= 30 ? 'デイトレ標準＋秒スキャ' : 'デイトレ標準');
-
-    let res = '引分';
-    if (totalPnL > 0) res = '勝ち';
-    else if (totalPnL < 0) res = '負け';
-
-    return {
-      slots: slotsArr,
-      slot: slotsArr.join('・'),
-      style: estimatedStyle,
-      symbol: g.symbol,
-      customSymbol: '',
-      entryCount: finalEntryCount,
-      count: tradeCount,
-      wins: wins,
-      losses: losses,
-      side: g.side,
-      result: res,
-      pnl: totalPnL,
-      splitReason: g.splitReason,
-      isAutoImported: true,
-      note: `[${g.startTime}〜${g.endTime}] ${g.splitReason} / エントリー${finalEntryCount}回・決済${tradeCount}回`,
-      envOverview: '', envTimeline: '', envScenarioA: '', envScenarioB: '', envKeyPrices: '', envLessons: ''
-    };
-  });
-
-  if (replaceExistingAuto) {
-    sessions = generatedSessions.concat(sessions.filter(s => !s.isAutoImported));
-  } else {
-    sessions = generatedSessions.concat(sessions);
-  }
-
-  autoHighlightedIdx = 0;
-  renderSessions();
-  saveAll();
-  showBanner(`✅ ${generatedSessions.length}セッションを現在の日付の先頭に反映し、損益計算を完了しました！`);
-}
-
-/* ===== セッション一覧の描画・編集 ===== */
 function addSession(prefill = null) {
-  sessions.unshift(prefill || {
-    slots: ['9時台'],
-    slot: '9時台',
-    style: 'デイトレ標準＋秒スキャ',
-    symbol: '日経225マイクロ',
-    customSymbol: '',
-    entryCount: 1,
-    count: 1,
-    wins: '',
-    losses: '',
-    side: '売り',
-    result: '',
-    pnl: '',
-    splitReason: '',
-    note: '',
-    envOverview: '',
-    envTimeline: '',
-    envScenarioA: '',
-    envScenarioB: '',
-    envKeyPrices: '',
-    envLessons: ''
-  });
-  autoHighlightedIdx = 0;
-  renderSessions();
-  saveAll();
+  sessions.unshift(prefill || { slots: ['9時台'], slot: '9時台', style: 'デイトレ標準＋秒スキャ', symbol: '日経225マイクロ', customSymbol: '', entryCount: 1, count: 1, wins: '', losses: '', side: '売り', result: '', pnl: '', splitReason: '', note: '', envOverview: '', envTimeline: '', envScenarioA: '', envScenarioB: '', envKeyPrices: '', envLessons: '' });
+  autoHighlightedIdx = 0; renderSessions(); saveAll();
 }
-
 function toggleSessionSlot(idx, slotName) {
   if (!Array.isArray(sessions[idx].slots)) sessions[idx].slots = [];
   const pos = sessions[idx].slots.indexOf(slotName);
-  if (pos === -1) {
-    sessions[idx].slots.push(slotName);
-  } else {
-    sessions[idx].slots.splice(pos, 1);
-  }
+  if (pos === -1) sessions[idx].slots.push(slotName); else sessions[idx].slots.splice(pos, 1);
   sessions[idx].slot = sessions[idx].slots.join('・');
-  renderSessions();
-  saveAll();
+  renderSessions(); saveAll();
 }
-
-function removeSession(idx) {
-  sessions.splice(idx, 1);
-  if (autoHighlightedIdx === idx) autoHighlightedIdx = -1;
-  renderSessions();
-  saveAll();
-}
-
-function updateSession(idx, key, val) {
-  sessions[idx][key] = val;
-  renderSessions();
-  saveAll();
-}
-
+function removeSession(idx) { sessions.splice(idx, 1); renderSessions(); saveAll(); }
+function updateSession(idx, key, val) { sessions[idx][key] = val; renderSessions(); saveAll(); }
 function renderSessions() {
   const container = document.getElementById('sessionsContainer');
   if (sessions.length === 0) {
-    container.innerHTML = '<div style="text-align:center; padding:12px; color:#64748b; font-size:13px;">まだセッション記録がありません（上の枠に貼り付けるか手動追加してください）</div>';
+    container.innerHTML = '<div style="text-align:center; padding:12px; color:#64748b; font-size:13px;">まだセッション記録がありません</div>';
   } else {
     container.innerHTML = sessions.map((s, idx) => {
       const activeSlots = Array.isArray(s.slots) ? s.slots : normalizeSlotToMulti(s.slot);
-      const slotChipsHtml = MULTI_SLOTS.map(t => {
-        const isAct = activeSlots.includes(t);
-        return `<button type="button" class="slot-chip ${isAct ? 'active' : ''}" onclick="toggleSessionSlot(${idx}, '${t}')">${t}</button>`;
-      }).join('');
-
+      const slotChipsHtml = MULTI_SLOTS.map(t => `<button type="button" class="slot-chip ${activeSlots.includes(t) ? 'active' : ''}" onclick="toggleSessionSlot(${idx}, '${t}')">${t}</button>`).join('');
       const styleOpts = TRADE_STYLES.map(st => `<option value="${st}" ${s.style === st ? 'selected' : ''}>${st}</option>`).join('');
       const symOpts = TRADE_SYMBOLS.map(sym => `<option value="${sym}" ${s.symbol === sym ? 'selected' : ''}>${sym}</option>`).join('');
       const sideOpts = TRADE_SIDES.map(sd => `<option value="${sd}" ${s.side === sd ? 'selected' : ''}>${sd}</option>`).join('');
-      const resOpts = ['<option value="">未判定</option>'].concat(
-        TRADE_RESULTS.map(r => `<option value="${r}" ${s.result === r ? 'selected' : ''}>${r}</option>`)
-      ).join('');
-
-      const resBadge = s.result === '勝ち' ? '<span class="pill win">勝ち</span>' : (s.result === '負け' ? '<span class="pill lose">負け</span>' : '');
-      const reasonBadge = s.splitReason ? `<span class="pill reason">${escapeHtml(s.splitReason)}</span>` : '';
-      const autoCls = (idx === autoHighlightedIdx) ? 'auto-filled' : '';
+      const resOpts = ['<option value="">未判定</option>'].concat(TRADE_RESULTS.map(r => `<option value="${r}" ${s.result === r ? 'selected' : ''}>${r}</option>`)).join('');
       const entryVal = (s.entryCount !== undefined && s.entryCount !== null && s.entryCount !== '') ? s.entryCount : (s.count || 1);
-
-      return `
-        <div class="session-card ${autoCls}">
-          <div class="session-head">
-            <div class="session-title">
-              <span>セッション #${sessions.length - idx}</span>
-              <span class="pill">${escapeHtml(s.style || '未選択')}</span>
-              ${resBadge}
-              ${reasonBadge}
-            </div>
-            <button type="button" class="btn-del" onclick="removeSession(${idx})">削除</button>
-          </div>
-
-          <label class="field-label">時間帯（複数選択可）</label>
-          <div class="slot-chips-wrap">${slotChipsHtml}</div>
-
-          <div class="grid-2">
-            <div>
-              <label class="field-label">トレードスタイル</label>
-              <select onchange="updateSession(${idx}, 'style', this.value)">${styleOpts}</select>
-            </div>
-            <div>
-              <label class="field-label">銘柄・商品</label>
-              <select onchange="updateSession(${idx}, 'symbol', this.value)">${symOpts}</select>
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label class="field-label">エントリー回数（新規約定）</label>
-              <input type="number" min="1" value="${entryVal}" onchange="updateSession(${idx}, 'entryCount', Number(this.value)||1)">
-            </div>
-            <div>
-              <label class="field-label">決済回数（分割決済含む）</label>
-              <input type="number" min="1" value="${s.count || 1}" onchange="updateSession(${idx}, 'count', Number(this.value)||1)">
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label class="field-label">勝敗内訳（何勝何敗）</label>
-              <div class="wl-box">
-                <div class="wl-unit">
-                  <input type="number" min="0" placeholder="0" value="${s.wins !== '' && s.wins !== null ? s.wins : ''}" onchange="updateSession(${idx}, 'wins', this.value === '' ? '' : Number(this.value))">
-                  <span>勝</span>
-                </div>
-                <div class="wl-unit">
-                  <input type="number" min="0" placeholder="0" value="${s.losses !== '' && s.losses !== null ? s.losses : ''}" onchange="updateSession(${idx}, 'losses', this.value === '' ? '' : Number(this.value))">
-                  <span>敗</span>
-                </div>
-              </div>
-            </div>
-            <div>
-              <label class="field-label">売買方向</label>
-              <select onchange="updateSession(${idx}, 'side', this.value)">${sideOpts}</select>
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label class="field-label">セッション勝敗</label>
-              <select onchange="updateSession(${idx}, 'result', this.value)">${resOpts}</select>
-            </div>
-            <div>
-              <label class="field-label">セッション確定損益 (円)</label>
-              <input type="number" placeholder="例: 12000 または -8000" value="${s.pnl !== '' && s.pnl !== null ? s.pnl : ''}" oninput="sessions[${idx}].pnl = (this.value === '' ? '' : Number(this.value)); updateSummary(); saveAll();">
-            </div>
-          </div>
-
-          <div>
-            <label class="field-label">このセッションの根拠・メモ</label>
-            <textarea rows="2" placeholder="エントリー根拠・決済の判断理由" oninput="sessions[${idx}].note = this.value; saveAll();">${escapeHtml(s.note || '')}</textarea>
-          </div>
-
-          <!-- セッション内：環境認識・シナリオ・教訓（1・4・5） -->
-          <div class="session-env-box">
-            <div class="session-env-title">🧭 このセッションの環境認識・シナリオ・教訓</div>
-            <label class="field-label">1. 相場環境・流れメモ</label>
-            <textarea placeholder="このセッション時点の相場環境" oninput="sessions[${idx}].envOverview = this.value; saveAll();">${escapeHtml(s.envOverview || '')}</textarea>
-            <label class="field-label" style="margin-top:6px;">重要時刻・価格・状況タイムライン</label>
-            <textarea placeholder="例：9:22 59,000円 キリ番で売買の攻防" oninput="sessions[${idx}].envTimeline = this.value; saveAll();">${escapeHtml(s.envTimeline || '')}</textarea>
-
-            <div class="grid-2" style="margin-top:6px; margin-bottom:6px;">
-              <div>
-                <label class="field-label">4. シナリオA</label>
-                <textarea placeholder="押し目買い等の想定" oninput="sessions[${idx}].envScenarioA = this.value; saveAll();">${escapeHtml(s.envScenarioA || '')}</textarea>
-              </div>
-              <div>
-                <label class="field-label">シナリオB</label>
-                <textarea placeholder="調整売り等の想定" oninput="sessions[${idx}].envScenarioB = this.value; saveAll();">${escapeHtml(s.envScenarioB || '')}</textarea>
-              </div>
-            </div>
-            <label class="field-label">重要価格帯（価格・意味）</label>
-            <textarea placeholder="例：59,300円 強い抵抗帯・15分足+2σ付近" oninput="sessions[${idx}].envKeyPrices = this.value; saveAll();">${escapeHtml(s.envKeyPrices || '')}</textarea>
-
-            <label class="field-label" style="margin-top:6px;">5. このセッションの教訓</label>
-            <textarea placeholder="待ち姿勢・エントリー位置・心理面の教訓" oninput="sessions[${idx}].envLessons = this.value; saveAll();">${escapeHtml(s.envLessons || '')}</textarea>
-          </div>
+      return `<div class="session-card ${idx === autoHighlightedIdx ? 'auto-filled' : ''}">
+        <div class="session-head"><div class="session-title"><span>セッション #${sessions.length - idx}</span><span class="pill">${escapeHtml(s.style || '未選択')}</span>${s.splitReason ? `<span class="pill reason">${escapeHtml(s.splitReason)}</span>` : ''}</div><button type="button" class="btn-del" onclick="removeSession(${idx})">削除</button></div>
+        <label class="field-label">時間帯（複数選択可）</label><div class="slot-chips-wrap">${slotChipsHtml}</div>
+        <div class="grid-2"><div><label class="field-label">トレードスタイル</label><select onchange="updateSession(${idx}, 'style', this.value)">${styleOpts}</select></div><div><label class="field-label">銘柄・商品</label><select onchange="updateSession(${idx}, 'symbol', this.value)">${symOpts}</select></div></div>
+        <div class="grid-2"><div><label class="field-label">エントリー回数</label><input type="number" min="1" value="${entryVal}" onchange="updateSession(${idx}, 'entryCount', Number(this.value)||1)"></div><div><label class="field-label">決済回数</label><input type="number" min="1" value="${s.count || 1}" onchange="updateSession(${idx}, 'count', Number(this.value)||1)"></div></div>
+        <div class="grid-2"><div><label class="field-label">勝敗内訳</label><div class="wl-box"><div class="wl-unit"><input type="number" min="0" value="${s.wins ?? ''}" onchange="updateSession(${idx}, 'wins', this.value === '' ? '' : Number(this.value))"><span>勝</span></div><div class="wl-unit"><input type="number" min="0" value="${s.losses ?? ''}" onchange="updateSession(${idx}, 'losses', this.value === '' ? '' : Number(this.value))"><span>敗</span></div></div></div><div><label class="field-label">売買方向</label><select onchange="updateSession(${idx}, 'side', this.value)">${sideOpts}</select></div></div>
+        <div class="grid-2"><div><label class="field-label">セッション勝敗</label><select onchange="updateSession(${idx}, 'result', this.value)">${resOpts}</select></div><div><label class="field-label">確定損益 (円)</label><input type="number" value="${s.pnl ?? ''}" oninput="sessions[${idx}].pnl = (this.value === '' ? '' : Number(this.value)); updateSummary(); saveAll();"></div></div>
+        <div><label class="field-label">根拠・メモ</label><textarea rows="2" oninput="sessions[${idx}].note = this.value; saveAll();">${escapeHtml(s.note || '')}</textarea></div>
+        <div class="session-env-box"><div class="session-env-title">🧭 環境認識・シナリオ・教訓</div>
+          <label class="field-label">1. 相場環境</label><textarea oninput="sessions[${idx}].envOverview = this.value; saveAll();">${escapeHtml(s.envOverview || '')}</textarea>
+          <label class="field-label" style="margin-top:6px;">タイムライン</label><textarea oninput="sessions[${idx}].envTimeline = this.value; saveAll();">${escapeHtml(s.envTimeline || '')}</textarea>
+          <div class="grid-2" style="margin-top:6px;"><div><label class="field-label">シナリオA</label><textarea oninput="sessions[${idx}].envScenarioA = this.value; saveAll();">${escapeHtml(s.envScenarioA || '')}</textarea></div><div><label class="field-label">シナリオB</label><textarea oninput="sessions[${idx}].envScenarioB = this.value; saveAll();">${escapeHtml(s.envScenarioB || '')}</textarea></div></div>
+          <label class="field-label">重要価格帯</label><textarea oninput="sessions[${idx}].envKeyPrices = this.value; saveAll();">${escapeHtml(s.envKeyPrices || '')}</textarea>
+          <label class="field-label" style="margin-top:6px;">教訓</label><textarea oninput="sessions[${idx}].envLessons = this.value; saveAll();">${escapeHtml(s.envLessons || '')}</textarea>
         </div>
-      `;
+      </div>`;
     }).join('');
   }
   updateSummary();
 }
-
 function updateSummary() {
   let totalEntries = 0, totalCount = 0, totalPnL = 0, totalWins = 0, totalLosses = 0;
   sessions.forEach(s => {
     const c = Number(s.count) || 0;
     const e = (s.entryCount !== undefined && s.entryCount !== null && s.entryCount !== '') ? (Number(s.entryCount) || 0) : c;
-    totalEntries += e;
-    totalCount += c;
-    totalWins += Number(s.wins) || 0;
-    totalLosses += Number(s.losses) || 0;
-    if (s.pnl !== '' && s.pnl !== null && !isNaN(Number(s.pnl))) {
-      totalPnL += Number(s.pnl);
-    }
+    totalEntries += e; totalCount += c; totalWins += Number(s.wins) || 0; totalLosses += Number(s.losses) || 0;
+    if (s.pnl !== '' && s.pnl !== null && !isNaN(Number(s.pnl))) totalPnL += Number(s.pnl);
   });
-
   document.getElementById('sumSessions').textContent = `入${totalEntries}回 / 決${totalCount}回`;
-
   const pnlEl = document.getElementById('sumPnL');
   pnlEl.textContent = `${totalPnL > 0 ? '+' : ''}${totalPnL.toLocaleString()} 円`;
   pnlEl.style.color = totalPnL > 0 ? '#16a34a' : (totalPnL < 0 ? '#dc2626' : '#1e3a8a');
-
-  const wrEl = document.getElementById('sumWinRate');
   const wl = totalWins + totalLosses;
-  wrEl.textContent = wl > 0 ? `${totalWins}勝${totalLosses}敗 (${Math.round((totalWins / wl) * 100)}%)` : '--';
+  document.getElementById('sumWinRate').textContent = wl > 0 ? `${totalWins}勝${totalLosses}敗 (${Math.round((totalWins / wl) * 100)}%)` : '--';
 }
-
-/* ===== 【フィールド2】音声入力 ＆ 根拠・証憑・反省の自動振り分け（原文は保持） ===== */
-let recognition = null;
-let isRecording = false;
-let hasRecognizedText = false;
-
+let recognition = null, isRecording = false, hasRecognizedText = false;
 function toggleSpeech() {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) {
-    showBanner('⚠️ このブラウザは音声認識に対応していません。キーボードのマイク機能をお使いください。', true);
-    return;
-  }
+  if (!SpeechRec) { showBanner('⚠️ 音声認識非対応です。', true); return; }
   const btn = document.getElementById('micBtn');
-  if (isRecording && recognition) {
-    recognition.stop();
-    return;
-  }
-  recognition = new SpeechRec();
-  recognition.lang = 'ja-JP';
-  recognition.continuous = true;
-  recognition.interimResults = false;
-  hasRecognizedText = false;
-
-  recognition.onstart = () => {
-    isRecording = true;
-    btn.classList.add('recording');
-    btn.textContent = '⏹ 停止（原文保持＋振り分け）';
-    showBanner('🎙️ 聞き取り中... 話し終わったら「⏹ 停止」を押すと原文を残したまま下の3項目へ振り分けます');
-  };
-
+  if (isRecording && recognition) { recognition.stop(); return; }
+  recognition = new SpeechRec(); recognition.lang = 'ja-JP'; recognition.continuous = true; recognition.interimResults = false; hasRecognizedText = false;
+  recognition.onstart = () => { isRecording = true; btn.classList.add('recording'); btn.textContent = '⏹ 停止'; };
   recognition.onresult = (e) => {
     let added = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) {
-        added += e.results[i][0].transcript + '。';
-      }
-    }
-    if (added) {
-      const buf = document.getElementById('tradeChatNote');
-      buf.value = buf.value ? `${buf.value.trim()}\n${added}` : added;
-      hasRecognizedText = true;
-      saveAll();
-    }
+    for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) added += e.results[i][0].transcript + '。';
+    if (added) { const buf = document.getElementById('tradeChatNote'); buf.value = buf.value ? `${buf.value.trim()}
+${added}` : added; hasRecognizedText = true; saveAll(); }
   };
-
-  recognition.onerror = (e) => {
-    showBanner(`⚠️ 音声認識エラー: ${e.error}`, true);
-  };
-
-  recognition.onend = () => {
-    isRecording = false;
-    btn.classList.remove('recording');
-    btn.textContent = '🎤 音声入力';
-    if (hasRecognizedText && document.getElementById('tradeChatNote').value.trim()) {
-      analyzeAndDistributeNote(false);
-    }
-  };
-
+  recognition.onend = () => { isRecording = false; btn.classList.remove('recording'); btn.textContent = '🎤 音声入力'; if (hasRecognizedText) analyzeAndDistributeNote(false); };
   recognition.start();
 }
-
 function flashFactorCards() {
   ['card-entryBasis', 'card-winFactors', 'card-loseFactors'].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.add('highlight-flash');
-    setTimeout(() => el.classList.remove('highlight-flash'), 1200);
+    const el = document.getElementById(id); if (!el) return;
+    el.classList.add('highlight-flash'); setTimeout(() => el.classList.remove('highlight-flash'), 1200);
   });
 }
-
 function analyzeAndDistributeNote(showAlertIfEmpty = true) {
   const raw = document.getElementById('tradeChatNote').value.trim();
-  if (!raw) {
-    if (showAlertIfEmpty) showBanner('⚠️ 雑多放り込み原文ボックスが空です。音声入力または会話メモを入力してください。', true);
-    return false;
-  }
-
+  if (!raw) { if (showAlertIfEmpty) showBanner('⚠️ 原文が空です。', true); return false; }
   const sentences = raw.split(/[。\n]+/).map(s => s.trim()).filter(Boolean);
-  const basisList = [];
-  const winList = [];
-  const loseList = [];
-
-  const basisRegex = /(板が|板を|トレンド|チャート|サポート|レジスタンス|節目|移動平均|線|ボリンジャー|出来高|気配|環境|目線|売りで入|買いで入|エントリー|狙い|シナリオ|寄り付き|指標|押し目|戻り|下がりきって|しっぽ|深くは狙わ)/;
-  const winRegex = /(勝因|勝て|勝ち|利確|プラス|乗れ|順張り|根拠通り|ルール通り|引きつけ|引き付け|早い段階で決済|冷静|バッチリ|うまく|取れ|伸びに|耐えられ|証憑|勝ちパターン|優位性|機能し)/;
-  const loseRegex = /(負け|敗因|損切|マイナス|焦っ|飛び乗り|遅れ|逆張り|感情|ルール違反|我慢でき|掴ん|やられ|反省|ミス|微損|早すぎ|改善)/;
-
+  const basisList = [], winList = [], loseList = [];
   sentences.forEach(s => {
-    const clauses = s.split(/(?:だが、|けれど、|けど、|しかし、|でも|それで、)/).map(c => c.trim()).filter(Boolean);
-    clauses.forEach(c => {
-      const cleaned = c.replace(/^(あと|まあ|なんか|結局|それで|でも|しかし)\s*/, '').trim();
-      if (cleaned.length <= 2) return;
-
-      const isBasis = basisRegex.test(cleaned);
-      const isWin = winRegex.test(cleaned);
-      const isLose = loseRegex.test(cleaned);
-
-      if (isLose && !isWin) {
-        loseList.push('・' + cleaned);
-      } else if (isWin && !isLose) {
-        winList.push('・' + cleaned);
-      } else if (isWin && isLose) {
-        if (/損切|マイナス|焦っ|飛び乗り|遅れ|反省|微損|改善|敗因/.test(cleaned)) loseList.push('・' + cleaned);
-        else winList.push('・' + cleaned);
-      } else if (isBasis || (!isWin && !isLose)) {
-        basisList.push('・' + cleaned);
-      }
-    });
+    if (/損切|負け|敗因|焦っ|遅れ|反省|改善/.test(s)) loseList.push('・' + s);
+    else if (/勝ち|勝因|利確|ルール通り|証憑/.test(s)) winList.push('・' + s);
+    else basisList.push('・' + s);
   });
-
-  document.getElementById('entryBasis').value = basisList.length > 0
-    ? basisList.join('\n')
-    : '・（エントリー根拠の記述を追加）';
-
-  document.getElementById('winFactors').value = winList.length > 0
-    ? winList.join('\n')
-    : '・（証憑・成功パターンの記述なし）';
-
-  document.getElementById('loseFactors').value = loseList.length > 0
-    ? loseList.join('\n')
-    : '・（反省・改善点の記述なし）';
-
-  flashFactorCards();
-  saveAll();
-  showBanner('✨ 原文を保持したまま「エントリー根拠」「証憑・成功パターン」「反省・改善点」へ振り分けました！');
+  document.getElementById('entryBasis').value = basisList.join('\n');
+  document.getElementById('winFactors').value = winList.join('\n');
+  document.getElementById('loseFactors').value = loseList.join('\n');
+  flashFactorCards(); saveAll();
+  showBanner('✨ 3項目へ振り分けました。');
   return true;
 }
-
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
+function escapeHtml(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 init();
 </script>
 </body>

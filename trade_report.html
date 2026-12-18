@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f172a">
-<title>トレードレポート (v1.21) - MLM 連携</title>
+<title>トレードレポート (v1.22) - MLM 連携</title>
 <style>
   :root {
     --primary: #0f172a;
@@ -198,13 +198,16 @@
   input[type="number"]:focus,
   input[type="date"]:focus,
   select:focus,
-  textarea:focus {
-    font-size: 18px;
-    padding: 12px 13px;
-    border-color: var(--accent);
+  textarea:focus,
+  .session-env-box textarea:focus,
+  .factor-card textarea:focus,
+  .env-section textarea:focus {
+    font-size: 18px !important;
+    padding: 12px 13px !important;
+    border-color: var(--accent) !important;
     outline: none;
-    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
-    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25) !important;
+    background: #ffffff !important;
     position: relative;
     z-index: 20;
   }
@@ -319,7 +322,7 @@
   <div class="header-top">
     <div class="header-left">
       <button type="button" class="btn-back-mlm" onclick="backToMLM()">◀ MLMへ戻る</button>
-      <div class="header-title">📈 トレードレポート <span class="badge-ver">v1.21</span></div>
+      <div class="header-title">📈 トレードレポート <span class="badge-ver">v1.22</span></div>
     </div>
     <div class="save-status" id="saveStatus">● MLM連動済</div>
   </div>

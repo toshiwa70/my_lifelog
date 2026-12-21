@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f172a">
-<title>トレードレポート (v1.22) - MLM 連携</title>
+<title>トレードレポート (v1.23) - MLM 連携</title>
 <style>
   :root {
     --primary: #0f172a;
@@ -74,13 +74,14 @@
   .feedback-banner {
     display: none;
     margin-bottom: 12px;
-    padding: 8px 11px;
+    padding: 9px 12px;
     border-radius: 8px;
     font-size: 13px;
     font-weight: 700;
     background: #dcfce7;
     color: #166534;
     border: 1px solid #86efac;
+    white-space: pre-line;
   }
   .feedback-banner.warn {
     background: #fef3c7;
@@ -193,7 +194,6 @@
     transition: font-size 0.15s ease, padding 0.15s ease, min-height 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   }
 
-  /* 入力時の領域拡大・文字サイズ拡大（MLM v5.71 共通仕様） */
   input[type="text"]:focus,
   input[type="number"]:focus,
   input[type="date"]:focus,
@@ -223,28 +223,12 @@
     min-height: 130px;
   }
 
-  .slot-chips-wrap {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-bottom: 8px;
-  }
+  .slot-chips-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
   .slot-chip {
-    padding: 5px 9px;
-    font-size: 12px;
-    font-weight: 700;
-    border-radius: 999px;
-    border: 1px solid #94a3b8;
-    background: #fff;
-    color: #334155;
-    cursor: pointer;
-    user-select: none;
+    padding: 5px 9px; font-size: 12px; font-weight: 700; border-radius: 999px;
+    border: 1px solid #94a3b8; background: #fff; color: #334155; cursor: pointer; user-select: none;
   }
-  .slot-chip.active {
-    background: #1e3a8a;
-    color: #fff;
-    border-color: #1e3a8a;
-  }
+  .slot-chip.active { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
 
   .wl-box { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .wl-unit { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
@@ -258,35 +242,50 @@
     color: var(--primary-sub); font-weight: 800; font-size: 13.5px; border-radius: 8px; cursor: pointer; margin-top: 4px;
   }
 
+  /* 折りたたみ（開閉トグル）UI */
   .session-env-box {
-    margin-top: 10px;
-    background: #eff6ff;
-    border: 1px solid #93c5fd;
-    border-radius: 8px;
-    padding: 9px 10px;
+    margin-top: 10px; background: #eff6ff; border: 1px solid #93c5fd;
+    border-radius: 8px; padding: 9px 10px;
+  }
+  .collapsible-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
   }
   .session-env-title {
     font-size: 12.5px;
     font-weight: 800;
     color: #1e40af;
-    margin-bottom: 6px;
+    margin: 0;
   }
-  .session-env-box textarea {
-    min-height: 58px;
-    font-size: 13.5px;
-    line-height: 1.45;
+  .btn-toggle-section {
+    background: #ffffff;
+    color: #1e3a8a;
+    border: 1px solid #93c5fd;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
+  .btn-toggle-section:hover {
+    background: #dbeafe;
+  }
+  .collapsible-body {
+    display: none;
+    margin-top: 8px;
+  }
+  .collapsible-body.open {
+    display: block;
+  }
+  .session-env-box textarea { min-height: 58px; font-size: 13.5px; line-height: 1.45; }
 
   .dist-divider {
-    margin: 14px 0 10px 0;
-    padding-top: 10px;
-    border-top: 1.5px dashed #cbd5e1;
-    font-size: 12.5px;
-    font-weight: 800;
-    color: #475569;
-    display: flex;
-    align-items: center;
-    gap: 6px;
+    margin: 14px 0 10px 0; padding-top: 10px; border-top: 1.5px dashed #cbd5e1;
+    font-size: 12.5px; font-weight: 800; color: #475569; display: flex; align-items: center; gap: 6px;
   }
   .factor-stack { display: flex; flex-direction: column; gap: 9px; }
   .factor-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
@@ -302,18 +301,8 @@
   .factor-card.lose-box .factor-head { color: #991b1b; }
   .factor-card textarea { min-height: 68px; font-size: 13.5px; line-height: 1.45; }
 
-  .env-section {
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    padding: 11px;
-  }
-  .env-section textarea {
-    min-height: 76px;
-    font-size: 13.5px;
-    line-height: 1.5;
-    resize: vertical;
-  }
+  .env-section { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 11px; }
+  .env-section textarea { min-height: 76px; font-size: 13.5px; line-height: 1.5; resize: vertical; }
 </style>
 </head>
 <body>
@@ -322,7 +311,7 @@
   <div class="header-top">
     <div class="header-left">
       <button type="button" class="btn-back-mlm" onclick="backToMLM()">◀ MLMへ戻る</button>
-      <div class="header-title">📈 トレードレポート <span class="badge-ver">v1.22</span></div>
+      <div class="header-title">📈 トレードレポート <span class="badge-ver">v1.23</span></div>
     </div>
     <div class="save-status" id="saveStatus">● MLM連動済</div>
   </div>
@@ -358,14 +347,14 @@
   <div class="card">
     <div class="card-title">
       <span>① トレード分析結果（チャットからコピーして貼り付け）</span>
-      <span class="tag">営業日自動補正(0〜5時→前日)・複数時間帯対応</span>
+      <span class="tag">営業日自動補正・検算ガード(v1.23)</span>
     </div>
 
-    <textarea id="analysisPasteBox" class="field-textarea" placeholder="チャットで数値化された解析データ（黒い枠のコピー内容）をここに貼り付けてください。&#10;※ナイトセッション（00:00〜05:59）は自動的に前日（営業日ベース）のトレードとして振り分けられます。"></textarea>
+    <textarea id="analysisPasteBox" class="field-textarea" placeholder="チャットで数値化された解析データ（JSON）をここに貼り付けてください。&#10;※ナイトセッション（00:00〜05:59）は自動的に前日（営業日ベース）のトレードとして振り分けられます。"></textarea>
 
     <div class="btn-row">
-      <button type="button" class="btn btn-success" onclick="applyImportedAnalysisData()">📥 数字を取り込んで損益計算</button>
-      <button type="button" class="btn btn-sub" onclick="document.getElementById('analysisPasteBox').value=''">クリア</button>
+      <button type="button" class="btn btn-success" id="importJsonBtn" onclick="applyImportedAnalysisData()">📥 数字を取り込んで損益計算</button>
+      <button type="button" class="btn btn-sub" onclick="clearImportBox()">クリア</button>
     </div>
 
     <div class="session-list-wrap" id="sessionsSectionWrap">
@@ -445,8 +434,27 @@ let db = {};
 let sessions = [];
 let rawExecutions = [];
 let autoHighlightedIdx = -1;
+let envOpenMap = {};
 
 function backToMLM() { saveAll(); window.location.href = './index.html'; }
+function clearImportBox() {
+  document.getElementById('analysisPasteBox').value = '';
+  const el = document.getElementById('feedbackBanner');
+  if (el) el.style.display = 'none';
+}
+
+function toggleSessionEnv(idx) {
+  envOpenMap[idx] = !envOpenMap[idx];
+  const body = document.getElementById(`sessionEnvBody-${idx}`);
+  const btn = document.getElementById(`sessionEnvBtn-${idx}`);
+  if (body && btn) {
+    const isOpen = !!envOpenMap[idx];
+    body.classList.toggle('open', isOpen);
+    btn.textContent = isOpen ? '▼ 閉じる' : '▶ 開く';
+    btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  }
+}
+
 function init() {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) { try { db = JSON.parse(saved); } catch(e) { db = {}; } }
@@ -492,6 +500,7 @@ function normalizeSlotToMulti(slotStr) {
 }
 function loadTradeDate(dateStr) {
   autoHighlightedIdx = -1;
+  envOpenMap = {};
   const el = document.getElementById('feedbackBanner');
   if (el) el.style.display = 'none';
   const rec = db[dateStr] || { date: dateStr };
@@ -521,10 +530,14 @@ function saveAll() {
   existing.tradeLoseFactors = document.getElementById('loseFactors').value;
   existing.marketEnv = Object.assign({}, existing.marketEnv || {}, { tasks: document.getElementById('envTasks').value, summary: document.getElementById('envSummary').value });
   db[dateStr] = existing;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-  document.getElementById('saveStatus').textContent = '● 保存済 (' + new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'}) + ')';
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    document.getElementById('saveStatus').textContent = '● 保存済 (' + new Date().toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'}) + ')';
+  } catch (err) {
+    document.getElementById('saveStatus').textContent = '▲ 保存失敗';
+    showBanner(`⚠️ localStorage保存エラー: ${err.message}`, true);
+  }
 }
-function normalizeText(str) { return String(str || '').replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0)).replace(/，/g, ',').replace(/－/g, '-').replace(/＋/g, '+').replace(/：/g, ':'); }
 function getPreviousDateStr(dateStr) { const d = new Date(dateStr + 'T00:00:00'); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function timeToMinutes(hhmm) { const m = String(hhmm || '').match(/(\d{1,2}):(\d{1,2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
 function isLateNightTime(hhmm) { const mins = timeToMinutes(hhmm); return mins !== null && mins >= 0 && mins < 6 * 60; }
@@ -536,7 +549,7 @@ function resolveBusinessDate(rawDateStr, startTimeStr, slotsArr) {
   }
   return { targetDate: baseDate, shifted: false };
 }
-function upsertSessionsToTopForDate(dateStr, newList) {
+function upsertSessionsToTopForDate(dateStr, newList, execList) {
   const rec = db[dateStr] || { date: dateStr };
   let list = Array.isArray(rec.tradeSessions) ? JSON.parse(JSON.stringify(rec.tradeSessions)) : [];
   newList.forEach(item => {
@@ -544,50 +557,140 @@ function upsertSessionsToTopForDate(dateStr, newList) {
     if (dupIdx !== -1) list.splice(dupIdx, 1);
   });
   rec.tradeSessions = newList.concat(list);
+  if (Array.isArray(execList) && execList.length > 0) {
+    rec.tradeRawExecutions = execList;
+  }
   db[dateStr] = rec;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 }
+
+function auditExecutions(parsed) {
+  const execs = Array.isArray(parsed.executions) ? parsed.executions
+    : (Array.isArray(parsed.rawExecutions) ? parsed.rawExecutions : null);
+  if (!execs || execs.length === 0) return null;
+
+  let pnlSum = 0;
+  let feeSum = 0;
+  let settleCount = 0;
+  let wins = 0;
+  let losses = 0;
+
+  execs.forEach(row => {
+    if (!row || typeof row !== 'object') return;
+    const pnl = Number(row.pnl);
+    const fee = Number(row.fee);
+    if (!Number.isNaN(fee)) feeSum += fee;
+    if (!Number.isNaN(pnl) && row.pnl !== null && row.pnl !== '') {
+      pnlSum += pnl;
+      settleCount += 1;
+      if (pnl > 0) wins += 1;
+      else if (pnl < 0) losses += 1;
+    }
+  });
+  return { rows: execs.length, pnlSum, feeSum, settleCount, wins, losses };
+}
+
 function applyImportedAnalysisData() {
+  const btn = document.getElementById('importJsonBtn');
+  if (btn) btn.disabled = false;
+
   const rawInput = document.getElementById('analysisPasteBox').value.trim();
-  if (!rawInput) { showBanner('⚠️ 貼り付け欄が空です。', true); return; }
+  if (!rawInput) { showBanner('⚠️ 貼り付け欄が空です。JSONを貼り付けてください。', true); return; }
+
   try {
     const jsonMatch = rawInput.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
-    if (jsonMatch) {
-      const parsed = JSON.parse(jsonMatch[0]);
-      if (Array.isArray(parsed.sessions) && parsed.sessions.length > 0) {
-        let lastTargetDate = document.getElementById('currentDate').value || getTodayStr();
-        let shiftedCount = 0;
-        const addedSessions = parsed.sessions.map(s => {
-          const settleCnt = Number(s.count) || ((Number(s.wins) || 0) + (Number(s.losses) || 0)) || 1;
-          const entryCnt = Number(s.entryCount) || settleCnt;
-          const slotsArr = (Array.isArray(s.slots) && s.slots.length > 0) ? s.slots : normalizeSlotToMulti(s.slot || mapTimeToSlot(s.startTime || '09:00'));
-          const resDate = resolveBusinessDate(parsed.date || s.date || '', s.startTime || '', slotsArr);
-          if (resDate.shifted) shiftedCount++;
-          lastTargetDate = resDate.targetDate;
-          return {
-            _targetDate: resDate.targetDate, slots: slotsArr, slot: slotsArr.join('・'), style: s.style || 'デイトレ標準＋秒スキャ',
-            symbol: s.symbol || '日経225マイクロ', customSymbol: '', entryCount: entryCnt, count: settleCnt,
-            wins: s.wins !== undefined ? s.wins : '', losses: s.losses !== undefined ? s.losses : '',
-            side: s.side || '売り', result: s.result || ((Number(s.pnl) || 0) > 0 ? '勝ち' : ((Number(s.pnl) || 0) < 0 ? '負け' : '引分')),
-            pnl: s.pnl !== undefined ? Number(s.pnl) : '', splitReason: s.splitReason || 'チャット解析セッション', isAutoImported: true,
-            note: s.note || '', envOverview: s.envOverview || '', envTimeline: s.envTimeline || '', envScenarioA: s.envScenarioA || '',
-            envScenarioB: s.envScenarioB || '', envKeyPrices: s.envKeyPrices || '', envLessons: s.envLessons || ''
-          };
-        });
-        const byDate = {};
-        addedSessions.forEach(item => { const dt = item._targetDate; delete item._targetDate; (byDate[dt] = byDate[dt] || []).push(item); });
-        Object.keys(byDate).forEach(dt => upsertSessionsToTopForDate(dt, byDate[dt]));
-        document.getElementById('currentDate').value = lastTargetDate;
-        loadTradeDate(lastTargetDate);
-        autoHighlightedIdx = 0;
-        renderSessions();
-        showBanner(`✅ ${addedSessions.length}セッションを ${lastTargetDate} の先頭に反映しました！`);
-        return;
+    if (!jsonMatch) {
+      showBanner('⚠️ JSONオブジェクト（{ ... }）が見つかりません。', true);
+      return;
+    }
+    const parsed = JSON.parse(jsonMatch[0]);
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.sessions) || parsed.sessions.length === 0) {
+      showBanner('⚠️ スキーマ不一致：トップレベルに "sessions" 配列（1件以上）が必要です。', true);
+      return;
+    }
+
+    const audit = auditExecutions(parsed);
+    const warnings = [];
+    let lastTargetDate = document.getElementById('currentDate').value || getTodayStr();
+    let shiftedCount = 0;
+
+    const addedSessions = parsed.sessions.map((s, i) => {
+      if (!s || typeof s !== 'object') throw new Error(`sessions[${i}] がオブジェクトではありません`);
+      const settleCnt = Number(s.count) || ((Number(s.wins) || 0) + (Number(s.losses) || 0)) || 1;
+      const entryCnt = Number(s.entryCount) || settleCnt;
+      const slotsArr = (Array.isArray(s.slots) && s.slots.length > 0) ? s.slots : normalizeSlotToMulti(s.slot || mapTimeToSlot(s.startTime || '09:00'));
+      const resDate = resolveBusinessDate(parsed.date || s.date || '', s.startTime || '', slotsArr);
+      if (resDate.shifted) shiftedCount++;
+      lastTargetDate = resDate.targetDate;
+      const pnlNum = (s.pnl !== undefined && s.pnl !== null && s.pnl !== '') ? Number(s.pnl) : '';
+      if (pnlNum !== '' && Number.isNaN(pnlNum)) throw new Error(`sessions[${i}].pnl が数値ではありません`);
+      return {
+        _targetDate: resDate.targetDate,
+        slots: slotsArr,
+        slot: slotsArr.join('・'),
+        style: s.style || 'デイトレ標準＋秒スキャ',
+        symbol: s.symbol || '日経225マイクロ',
+        customSymbol: '',
+        entryCount: entryCnt,
+        count: settleCnt,
+        wins: s.wins !== undefined ? s.wins : '',
+        losses: s.losses !== undefined ? s.losses : '',
+        side: s.side || '売り',
+        result: s.result || (pnlNum !== '' ? (pnlNum > 0 ? '勝ち' : (pnlNum < 0 ? '負け' : '引分')) : ''),
+        pnl: pnlNum,
+        splitReason: s.splitReason || 'チャット解析セッション',
+        isAutoImported: true,
+        note: s.note || '',
+        envOverview: s.envOverview || '',
+        envTimeline: s.envTimeline || '',
+        envScenarioA: s.envScenarioA || '',
+        envScenarioB: s.envScenarioB || '',
+        envKeyPrices: s.envKeyPrices || '',
+        envLessons: s.envLessons || ''
+      };
+    });
+
+    const sessionPnlSum = addedSessions.reduce((acc, x) => acc + (typeof x.pnl === 'number' ? x.pnl : 0), 0);
+    if (audit) {
+      if (audit.pnlSum !== sessionPnlSum) {
+        warnings.push(`損益検算ズレ：executions合計 ${audit.pnlSum >= 0 ? '+' : ''}${audit.pnlSum}円 vs sessions合計 ${sessionPnlSum >= 0 ? '+' : ''}${sessionPnlSum}円`);
+      }
+      if (audit.settleCount !== addedSessions.reduce((acc, x) => acc + (Number(x.count) || 0), 0)) {
+        warnings.push(`決済回数検算ズレ：executions決済 ${audit.settleCount}回 vs sessions決済 ${addedSessions.reduce((acc, x) => acc + (Number(x.count) || 0), 0)}回`);
       }
     }
-    showBanner('⚠️ JSONのsessions配列を確認してください。', true);
-  } catch (err) { showBanner(`⚠️ データ読込エラー: ${err.message}`, true); }
+
+    const execList = Array.isArray(parsed.executions) ? parsed.executions
+      : (Array.isArray(parsed.rawExecutions) ? parsed.rawExecutions : []);
+
+    const byDate = {};
+    addedSessions.forEach(item => {
+      const dt = item._targetDate;
+      delete item._targetDate;
+      (byDate[dt] = byDate[dt] || []).push(item);
+    });
+    Object.keys(byDate).forEach(dt => upsertSessionsToTopForDate(dt, byDate[dt], execList));
+
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) { try { db = JSON.parse(saved); } catch(e) {} }
+
+    document.getElementById('currentDate').value = lastTargetDate;
+    loadTradeDate(lastTargetDate);
+    autoHighlightedIdx = 0;
+    renderSessions();
+
+    const shiftMsg = shiftedCount > 0 ? `（深夜営業日補正 ${shiftedCount}件）` : '';
+    const auditMsg = audit ? ` / 検算: 損益${audit.pnlSum >= 0 ? '+' : ''}${audit.pnlSum}円・手数料${audit.feeSum}円・${audit.wins}勝${audit.losses}敗` : '';
+    if (warnings.length > 0) {
+      showBanner(`⚠️ ${addedSessions.length}セッションを ${lastTargetDate} に反映しましたが、検算警告があります：\n・${warnings.join('\n・')}`, true);
+    } else {
+      showBanner(`✅ ${addedSessions.length}セッションを ${lastTargetDate} の先頭に反映しました${shiftMsg}${auditMsg}。`);
+    }
+  } catch (err) {
+    showBanner(`⚠️ JSON読込エラー: ${err.message}`, true);
+  }
 }
+
 function mapTimeToSlot(hhmm) {
   const mins = timeToMinutes(hhmm);
   if (mins === null) return '9時台';
@@ -599,6 +702,7 @@ function mapTimeToSlot(hhmm) {
 }
 function addSession(prefill = null) {
   sessions.unshift(prefill || { slots: ['9時台'], slot: '9時台', style: 'デイトレ標準＋秒スキャ', symbol: '日経225マイクロ', customSymbol: '', entryCount: 1, count: 1, wins: '', losses: '', side: '売り', result: '', pnl: '', splitReason: '', note: '', envOverview: '', envTimeline: '', envScenarioA: '', envScenarioB: '', envKeyPrices: '', envLessons: '' });
+  envOpenMap = {};
   autoHighlightedIdx = 0; renderSessions(); saveAll();
 }
 function toggleSessionSlot(idx, slotName) {
@@ -608,7 +712,7 @@ function toggleSessionSlot(idx, slotName) {
   sessions[idx].slot = sessions[idx].slots.join('・');
   renderSessions(); saveAll();
 }
-function removeSession(idx) { sessions.splice(idx, 1); renderSessions(); saveAll(); }
+function removeSession(idx) { sessions.splice(idx, 1); envOpenMap = {}; renderSessions(); saveAll(); }
 function updateSession(idx, key, val) { sessions[idx][key] = val; renderSessions(); saveAll(); }
 function renderSessions() {
   const container = document.getElementById('sessionsContainer');
@@ -623,6 +727,7 @@ function renderSessions() {
       const sideOpts = TRADE_SIDES.map(sd => `<option value="${sd}" ${s.side === sd ? 'selected' : ''}>${sd}</option>`).join('');
       const resOpts = ['<option value="">未判定</option>'].concat(TRADE_RESULTS.map(r => `<option value="${r}" ${s.result === r ? 'selected' : ''}>${r}</option>`)).join('');
       const entryVal = (s.entryCount !== undefined && s.entryCount !== null && s.entryCount !== '') ? s.entryCount : (s.count || 1);
+      const isEnvOpen = !!envOpenMap[idx];
       return `<div class="session-card ${idx === autoHighlightedIdx ? 'auto-filled' : ''}">
         <div class="session-head"><div class="session-title"><span>セッション #${sessions.length - idx}</span><span class="pill">${escapeHtml(s.style || '未選択')}</span>${s.splitReason ? `<span class="pill reason">${escapeHtml(s.splitReason)}</span>` : ''}</div><button type="button" class="btn-del" onclick="removeSession(${idx})">削除</button></div>
         <label class="field-label">時間帯（複数選択可）</label><div class="slot-chips-wrap">${slotChipsHtml}</div>
@@ -631,12 +736,18 @@ function renderSessions() {
         <div class="grid-2"><div><label class="field-label">勝敗内訳</label><div class="wl-box"><div class="wl-unit"><input type="number" min="0" value="${s.wins ?? ''}" onchange="updateSession(${idx}, 'wins', this.value === '' ? '' : Number(this.value))"><span>勝</span></div><div class="wl-unit"><input type="number" min="0" value="${s.losses ?? ''}" onchange="updateSession(${idx}, 'losses', this.value === '' ? '' : Number(this.value))"><span>敗</span></div></div></div><div><label class="field-label">売買方向</label><select onchange="updateSession(${idx}, 'side', this.value)">${sideOpts}</select></div></div>
         <div class="grid-2"><div><label class="field-label">セッション勝敗</label><select onchange="updateSession(${idx}, 'result', this.value)">${resOpts}</select></div><div><label class="field-label">確定損益 (円)</label><input type="number" value="${s.pnl ?? ''}" oninput="sessions[${idx}].pnl = (this.value === '' ? '' : Number(this.value)); updateSummary(); saveAll();"></div></div>
         <div><label class="field-label">根拠・メモ</label><textarea rows="2" oninput="sessions[${idx}].note = this.value; saveAll();">${escapeHtml(s.note || '')}</textarea></div>
-        <div class="session-env-box"><div class="session-env-title">🧭 環境認識・シナリオ・教訓</div>
-          <label class="field-label">1. 相場環境</label><textarea oninput="sessions[${idx}].envOverview = this.value; saveAll();">${escapeHtml(s.envOverview || '')}</textarea>
-          <label class="field-label" style="margin-top:6px;">タイムライン</label><textarea oninput="sessions[${idx}].envTimeline = this.value; saveAll();">${escapeHtml(s.envTimeline || '')}</textarea>
-          <div class="grid-2" style="margin-top:6px;"><div><label class="field-label">シナリオA</label><textarea oninput="sessions[${idx}].envScenarioA = this.value; saveAll();">${escapeHtml(s.envScenarioA || '')}</textarea></div><div><label class="field-label">シナリオB</label><textarea oninput="sessions[${idx}].envScenarioB = this.value; saveAll();">${escapeHtml(s.envScenarioB || '')}</textarea></div></div>
-          <label class="field-label">重要価格帯</label><textarea oninput="sessions[${idx}].envKeyPrices = this.value; saveAll();">${escapeHtml(s.envKeyPrices || '')}</textarea>
-          <label class="field-label" style="margin-top:6px;">教訓</label><textarea oninput="sessions[${idx}].envLessons = this.value; saveAll();">${escapeHtml(s.envLessons || '')}</textarea>
+        <div class="session-env-box">
+          <div class="collapsible-head">
+            <div class="session-env-title">🧭 環境認識・シナリオ・教訓</div>
+            <button type="button" class="btn-toggle-section" id="sessionEnvBtn-${idx}" aria-expanded="${isEnvOpen ? 'true' : 'false'}" onclick="toggleSessionEnv(${idx})">${isEnvOpen ? '▼ 閉じる' : '▶ 開く'}</button>
+          </div>
+          <div class="collapsible-body ${isEnvOpen ? 'open' : ''}" id="sessionEnvBody-${idx}">
+            <label class="field-label">1. 相場環境</label><textarea oninput="sessions[${idx}].envOverview = this.value; saveAll();">${escapeHtml(s.envOverview || '')}</textarea>
+            <label class="field-label" style="margin-top:6px;">タイムライン</label><textarea oninput="sessions[${idx}].envTimeline = this.value; saveAll();">${escapeHtml(s.envTimeline || '')}</textarea>
+            <div class="grid-2" style="margin-top:6px;"><div><label class="field-label">シナリオA</label><textarea oninput="sessions[${idx}].envScenarioA = this.value; saveAll();">${escapeHtml(s.envScenarioA || '')}</textarea></div><div><label class="field-label">シナリオB</label><textarea oninput="sessions[${idx}].envScenarioB = this.value; saveAll();">${escapeHtml(s.envScenarioB || '')}</textarea></div></div>
+            <label class="field-label">重要価格帯</label><textarea oninput="sessions[${idx}].envKeyPrices = this.value; saveAll();">${escapeHtml(s.envKeyPrices || '')}</textarea>
+            <label class="field-label" style="margin-top:6px;">教訓</label><textarea oninput="sessions[${idx}].envLessons = this.value; saveAll();">${escapeHtml(s.envLessons || '')}</textarea>
+          </div>
         </div>
       </div>`;
     }).join('');
@@ -669,8 +780,7 @@ function toggleSpeech() {
   recognition.onresult = (e) => {
     let added = '';
     for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) added += e.results[i][0].transcript + '。';
-    if (added) { const buf = document.getElementById('tradeChatNote'); buf.value = buf.value ? `${buf.value.trim()}
-${added}` : added; hasRecognizedText = true; saveAll(); }
+    if (added) { const buf = document.getElementById('tradeChatNote'); buf.value = buf.value ? `${buf.value.trim()}\n${added}` : added; hasRecognizedText = true; saveAll(); }
   };
   recognition.onend = () => { isRecording = false; btn.classList.remove('recording'); btn.textContent = '🎤 音声入力'; if (hasRecognizedText) analyzeAndDistributeNote(false); };
   recognition.start();

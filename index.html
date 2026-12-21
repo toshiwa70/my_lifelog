@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f172a">
-<title>My Life Management (MLM v5.8)</title>
+<title>My Life Management (MLM v5.81)</title>
 <style>
   :root {
     --primary: #0f172a;
@@ -110,7 +110,6 @@
   }
   textarea { min-height: 76px; resize: vertical; line-height: 1.5; }
 
-  /* 入力時の領域拡大・文字サイズ拡大（MLM v5.8） */
   input[type="text"], input[type="number"], input[type="time"], input[type="date"], select, textarea {
     transition: font-size 0.15s ease, padding 0.15s ease, min-height 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   }
@@ -193,6 +192,12 @@
   .mini-chip.active { background: #dbeafe; border-color: var(--accent); color: var(--primary-sub); }
 
   .laundry-box { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 11px; margin-bottom: 10px; }
+  .laundry-calc-box {
+    background: #fff; border: 1px solid #7dd3fc; border-radius: 8px; padding: 9px 10px; margin-top: 8px; margin-bottom: 8px;
+  }
+  .laundry-calc-result {
+    margin-top: 6px; font-size: 13px; color: #0c4a6e; font-weight: 700;
+  }
   .laundry-history { font-size: 12.5px; color: #0f172a; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
   .laundry-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 6px; }
 
@@ -208,6 +213,10 @@
   .btn-primary { background: var(--primary-sub); color: #fff; }
   .btn-accent { background: var(--accent); color: #fff; }
   .btn-secondary { background: #e2e8f0; color: #0f172a; }
+  .btn-edit {
+    background: #dbeafe; color: #1e40af; border: none; border-radius: 6px;
+    padding: 5px 9px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
   .btn-link-cal { background: #0284c7; color: #fff; padding: 6px 9px; font-size: 12px; border-radius: 6px; text-decoration: none; font-weight: 800; }
   .btn-full { width: 100%; }
   .btn-dashed {
@@ -269,7 +278,7 @@
 
 <header>
   <div class="header-top">
-    <div class="header-title">📋 My Life Management <span class="badge-ver">v5.8</span></div>
+    <div class="header-title">📋 My Life Management <span class="badge-ver">v5.81</span></div>
     <div class="save-status" id="saveStatus">● 自動保存済</div>
   </div>
   <div class="header-actions">
@@ -425,26 +434,17 @@
   <!-- ==================== 2. 食事・栄養 ==================== -->
   <div class="tab-panel" id="panel-meal">
     <div class="card">
-      <div class="card-title"><span>🍽️ 食事・栄養ログ</span><span class="sub-tag">定番チップ対応</span></div>
+      <div class="card-title"><span>🍽️ 食事・栄養ログ</span><span class="sub-tag">頻度上位5チップ自動表示</span></div>
       <div id="mealsContainer"></div>
       <div class="meal-box" style="background:#eff6ff; border-color:#93c5fd;">
-        <div class="meal-head"><span class="meal-title">⚖️ 本日の栄養バランス評価</span></div>
-        <div class="grid-2" style="margin-bottom:6px;">
-          <div>
-            <label class="field-label">総合評価</label>
-            <select id="nutritionRating" onchange="saveAll()">
-              <option value="">未評価</option>
-              <option value="◎ バランス良好">◎ バランス良好</option>
-              <option value="○ 概ね良好">○ 概ね良好</option>
-              <option value="△ 偏りあり">△ 偏りあり</option>
-              <option value="× 要改善">× 要改善</option>
-            </select>
-          </div>
-          <div>
-            <label class="field-label">不足・意識ポイント</label>
-            <input type="text" id="nutritionComment" placeholder="例：たんぱく質・発酵食品OK、野菜やや少なめ" oninput="saveAll()">
-          </div>
+        <div class="meal-head">
+          <span class="meal-title">🤖 外部AI栄養判定用エクスポート</span>
+          <span class="sub-tag">色味・感触・調理法を含む</span>
         </div>
+        <div style="font-size:12.5px; color:#334155; margin-bottom:8px;">
+          当日の食事内容（色味・感触・時間・区分）を整理してコピーします。そのままチャットに貼り付けて栄養バランス評価を依頼できます。
+        </div>
+        <button type="button" class="btn btn-primary btn-full" onclick="copyNutritionAiText()">📋 AI判定用テキストをコピー</button>
       </div>
     </div>
   </div>
@@ -455,7 +455,7 @@
     <div class="card">
       <div class="card-title">
         <span>🧺 毎日ルーティン</span>
-        <span class="sub-tag">洗濯デフォルト・前回実施日連動</span>
+        <span class="sub-tag">洗濯デフォルト・経過日数計算対応</span>
       </div>
       <div class="routine-grid">
         <div class="r-chip" id="chip-english" onclick="toggleRoutine('english')">🎧 英語アプリ/Podcast</div>
@@ -472,13 +472,27 @@
           </div>
         </div>
         <div id="laundryHistoryInfo" class="laundry-history"></div>
+
+        <!-- v5.81 経過日数計算ボタン・入力欄 -->
+        <div style="margin-bottom:8px;">
+          <button type="button" class="btn btn-accent btn-full" onclick="toggleLaundryCalcPanel()">🕒 経過日数計算</button>
+          <div id="laundryCalcPanel" class="laundry-calc-box" style="display:none;">
+            <label class="field-label">洋服を特定できるキーワードを入力</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="text" id="laundryCalcKeyword" placeholder="例：FEDELI、白シャツ、ネイビー">
+              <button type="button" class="btn btn-primary" style="white-space:nowrap;" onclick="runLaundryDaysCalc()">実行</button>
+            </div>
+            <div id="laundryCalcResult" class="laundry-calc-result"></div>
+          </div>
+        </div>
+
         <div id="laundryList"></div>
       </div>
     </div>
 
     <div class="card">
       <div class="card-title">
-        <span>🧭 行動記録</span>
+        <span>🧭 行動記録（表示日のみ）</span>
         <span class="sub-tag" id="activityCountBadge">0件</span>
       </div>
       <button type="button" class="btn btn-primary btn-full" style="margin-bottom:10px;" onclick="openActivityModal()">＋ 行動記録</button>
@@ -513,7 +527,6 @@
       </div>
     </div>
 
-    <!-- イベント・会食・外出（v5.8 区分・金額連動） -->
     <div class="card">
       <div class="card-title"><span>🎉 イベント・会食・外出（趣味）</span><span class="sub-tag">レカン500円・金額家計簿連動</span></div>
       <div class="routine-grid" style="grid-template-columns: 1fr;">
@@ -538,7 +551,7 @@
     </div>
   </div>
 
-  <!-- ==================== 5. 雑記・一日を振り返る（v5.8） ==================== -->
+  <!-- ==================== 5. 雑記・一日を振り返る ==================== -->
   <div class="tab-panel" id="panel-memo">
     <div class="card">
       <div class="card-title"><span>📝 雑記・一日を振り返る</span><span class="sub-tag">自動まとめ + 補足保護</span></div>
@@ -599,7 +612,7 @@
     </div>
   </div>
 
-  <!-- 最下部タブバー（上部と同期・押下時トップスクロール） -->
+  <!-- 最下部タブバー -->
   <div class="tabs bottom-tabs">
     <button type="button" class="tab-btn trade-tab" onclick="openTradeReport()">📈 トレード</button>
     <button type="button" class="tab-btn active" data-tab="health" onclick="switchTab('health', true)">💪 健康</button>
@@ -612,7 +625,7 @@
 
 </div>
 
-<!-- 検索モーダル（v5.8） -->
+<!-- 検索モーダル -->
 <div class="modal-backdrop" id="searchModal" onclick="if(event.target===this) closeSearchModal()">
   <div class="modal-box">
     <div class="modal-head">
@@ -659,14 +672,16 @@
   </div>
 </div>
 
-<!-- 行動記録モーダル -->
+<!-- 行動記録モーダル（新規・編集兼用） -->
 <div class="modal-backdrop" id="activityModal" onclick="if(event.target===this) closeActivityModal()">
   <div class="modal-box">
     <div class="modal-head">
-      <span>🧭 行動記録を追加</span>
+      <span id="activityModalTitle">🧭 行動記録を追加</span>
       <button type="button" class="modal-close" onclick="closeActivityModal()">閉じる ×</button>
     </div>
     <div class="modal-body">
+      <input type="hidden" id="actEditId" value="">
+      <input type="hidden" id="actOrigDate" value="">
       <div style="margin-bottom:10px;">
         <label class="field-label">種類（12種類）</label>
         <select id="actCategory"></select>
@@ -726,7 +741,7 @@ const MEAL_SLOTS = [
   { key: 'dinner', label: '🌙 夕食' }
 ];
 
-const QUICK_FOOD_CHIPS = ['納豆', '豆腐', '味噌汁', 'もずく酢', '無糖ヨーグルト', 'ゆで卵', 'ブロッコリー', 'さつまいも', 'ライ麦パン', 'デカフェ'];
+const FALLBACK_FOOD_CHIPS = ['納豆', '豆腐', '味噌汁', 'もずく酢', '無糖ヨーグルト'];
 const LAUNDRY_TYPES = ['日常着', 'オシャレ着', 'シーツ', '布団カバー', '枕カバー', 'タオル類'];
 const ACTIVITY_CATEGORIES = [
   '銀行', '家事', 'トラブル', '連絡', '手続き・役所', '仕事・作業',
@@ -745,6 +760,61 @@ function getTodayStr() {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
+/* v5.81 データ移行：薬品名の全置換（セルトラリン→安眠薬）＆行動記録の日付所属正規化 */
+function migrateSensitiveAndDates() {
+  let changed = false;
+
+  // 1. 薬品名の全置換（文字列レベルで再帰置換）
+  const replaceStr = (s) => typeof s === 'string' && s.includes('セルトラリン') ? (changed = true, s.replace(/セルトラリン/g, '安眠薬')) : s;
+  const walkAndReplace = (obj) => {
+    if (Array.isArray(obj)) {
+      for (let i = 0; i < obj.length; i++) {
+        if (typeof obj[i] === 'string') obj[i] = replaceStr(obj[i]);
+        else if (obj[i] && typeof obj[i] === 'object') walkAndReplace(obj[i]);
+      }
+    } else if (obj && typeof obj === 'object') {
+      Object.keys(obj).forEach(k => {
+        if (typeof obj[k] === 'string') obj[k] = replaceStr(obj[k]);
+        else if (obj[k] && typeof obj[k] === 'object') walkAndReplace(obj[k]);
+      });
+    }
+  };
+  walkAndReplace(medMaster);
+  walkAndReplace(db);
+
+  // 2. 行動記録の所属日付ずれを本来の date フィールドへ再配置
+  const moves = [];
+  Object.keys(db).forEach(dKey => {
+    const rec = db[dKey];
+    if (!rec || !Array.isArray(rec.activityLogs)) return;
+    const kept = [];
+    rec.activityLogs.forEach(item => {
+      if (!item) return;
+      const itemDate = (item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) ? item.date : dKey;
+      if (itemDate !== dKey) {
+        moves.push({ targetDate: itemDate, item: Object.assign({}, item, { date: itemDate }) });
+        changed = true;
+      } else {
+        kept.push(Object.assign({}, item, { date: dKey }));
+      }
+    });
+    rec.activityLogs = kept;
+  });
+  moves.forEach(m => {
+    if (!db[m.targetDate]) db[m.targetDate] = { date: m.targetDate };
+    if (!Array.isArray(db[m.targetDate].activityLogs)) db[m.targetDate].activityLogs = [];
+    const dup = db[m.targetDate].activityLogs.some(x => x && m.item.id && x.id === m.item.id);
+    if (!dup) db[m.targetDate].activityLogs.push(m.item);
+  });
+
+  if (changed) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      localStorage.setItem(MED_MASTER_KEY, JSON.stringify(medMaster));
+    } catch (e) { console.error('migration save error:', e); }
+  }
+}
+
 function init() {
   try { db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e) { db = {}; }
   try {
@@ -753,6 +823,7 @@ function init() {
   } catch(e) {
     medMaster = JSON.parse(JSON.stringify(DEFAULT_MED_MASTER));
   }
+  migrateSensitiveAndDates();
   initActivitySelects();
   renderLaundryTypeChips();
   currentDate = getTodayStr();
@@ -811,7 +882,6 @@ function getRec(dateStr) {
   if (!Array.isArray(r.events)) r.events = [];
   if (!Array.isArray(r.shopping)) r.shopping = [];
   if (!r.meals) r.meals = {};
-  if (!r.nutritionEval) r.nutritionEval = { rating: '', comment: '' };
   return r;
 }
 
@@ -842,8 +912,6 @@ function loadDate(dateStr) {
   document.getElementById('steps').value = r.steps || '';
   document.getElementById('exerciseNote').value = r.exerciseNote || '';
   document.getElementById('healthMemo').value = r.healthMemo || '';
-  document.getElementById('nutritionRating').value = r.nutritionEval.rating || '';
-  document.getElementById('nutritionComment').value = r.nutritionEval.comment || '';
   document.getElementById('todoNote').value = r.todoNote || '';
 
   document.getElementById('physicalScore').value = r.physicalScore || '';
@@ -896,10 +964,6 @@ function saveAll() {
   r.steps = document.getElementById('steps').value;
   r.exerciseNote = document.getElementById('exerciseNote').value;
   r.healthMemo = document.getElementById('healthMemo').value;
-  r.nutritionEval = {
-    rating: document.getElementById('nutritionRating').value,
-    comment: document.getElementById('nutritionComment').value
-  };
   r.todoNote = document.getElementById('todoNote').value;
 
   r.physicalScore = document.getElementById('physicalScore').value;
@@ -1074,13 +1138,43 @@ function renderTempMeds() {
   `).join('');
 }
 
-/* 食事 */
+/* ==================== 食事・頻度上位5チップ・AI判定用テキストコピー（v5.81） ==================== */
+function getTopFoodChips(limit = 5) {
+  const stats = {};
+  Object.keys(db).forEach(d => {
+    const rec = db[d];
+    if (!rec || !rec.meals) return;
+    MEAL_SLOTS.forEach(s => {
+      const text = rec.meals[s.key] && rec.meals[s.key].text;
+      if (!text) return;
+      const tokens = String(text).split(/[、,・\/\n\r]+/).map(t => t.trim()).filter(t => t && t.length <= 16);
+      tokens.forEach(tok => {
+        if (!stats[tok]) stats[tok] = { count: 0, lastDate: '' };
+        stats[tok].count += 1;
+        if (d > stats[tok].lastDate) stats[tok].lastDate = d;
+      });
+    });
+  });
+
+  const sorted = Object.keys(stats).sort((a, b) => {
+    if (stats[b].count !== stats[a].count) return stats[b].count - stats[a].count;
+    return stats[b].lastDate.localeCompare(stats[a].lastDate);
+  });
+
+  const result = sorted.slice(0, limit);
+  FALLBACK_FOOD_CHIPS.forEach(f => {
+    if (result.length < limit && !result.includes(f)) result.push(f);
+  });
+  return result.slice(0, limit);
+}
+
 function renderMeals() {
   const r = getRec(currentDate);
+  const topChips = getTopFoodChips(5);
   document.getElementById('mealsContainer').innerHTML = MEAL_SLOTS.map(s => {
     const m = r.meals[s.key] || { time: '', type: '自炊', text: '' };
-    const chips = QUICK_FOOD_CHIPS.map(f =>
-      `<button type="button" class="mini-chip" onclick="appendFood('${s.key}','${f}')">＋${f}</button>`
+    const chips = topChips.map(f =>
+      `<button type="button" class="mini-chip" onclick="appendFood('${s.key}','${escapeHtml(f).replace(/'/g, '&#39;')}')">＋${escapeHtml(f)}</button>`
     ).join('');
     return `
       <div class="meal-box">
@@ -1096,7 +1190,7 @@ function renderMeals() {
           </div>
         </div>
         <div class="chip-row">${chips}</div>
-        <textarea style="min-height:54px;" placeholder="メニュー・内容" oninput="updateMeal('${s.key}','text',this.value)">${escapeHtml(m.text||'')}</textarea>
+        <textarea style="min-height:54px;" placeholder="メニュー・内容（色味・感触・量・調理法などを書くとAI判定の精度が上がります）" oninput="updateMeal('${s.key}','text',this.value)">${escapeHtml(m.text||'')}</textarea>
       </div>
     `;
   }).join('');
@@ -1114,7 +1208,46 @@ function appendFood(slotKey, food) {
   renderMeals(); saveAll();
 }
 
-/* 洗濯拡張 */
+function copyNutritionAiText() {
+  saveAll();
+  const r = getRec(currentDate);
+  const mealLines = [];
+  MEAL_SLOTS.forEach(s => {
+    const m = r.meals[s.key];
+    if (m && (m.text || m.time)) {
+      const timeStr = m.time ? `${m.time} ` : '';
+      mealLines.push(`・${s.label}（${timeStr}${m.type || '自炊'}）：${m.text || '（内容未入力）'}`);
+    }
+  });
+
+  if (mealLines.length === 0) {
+    alert('コピーする食事記録がまだ入力されていません。');
+    return;
+  }
+
+  const text = [
+    `【AI栄養バランス判定リクエスト】`,
+    `日付：${currentDate}`,
+    `※食材の色味・感触・調理法・量の記載がある場合は、それらも加味して評価してください。`,
+    ``,
+    ...mealLines,
+    ``,
+    `以下の観点で簡潔に評価してください：`,
+    `1. たんぱく質・食物繊維・発酵食品・良質な脂質のバランス`,
+    `2. 糖質・塩分・加工食品の過不足と改善ポイント`,
+    `3. 翌日に足すと良い1品`
+  ].join('\n');
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text)
+      .then(() => alert('AI判定用テキストをコピーしました。'))
+      .catch(() => prompt('以下のテキストをコピーしてください：', text));
+  } else {
+    prompt('以下のテキストをコピーしてください：', text);
+  }
+}
+
+/* ==================== 洗濯拡張・経過日数計算（v5.81） ==================== */
 function renderLaundryTypeChips() {
   document.getElementById('laundryTypeChips').innerHTML = LAUNDRY_TYPES.map(t =>
     `<button type="button" class="mini-chip ${selectedLaundryType===t?'active':''}" onclick="selectLaundryType('${t}')">${t}</button>`
@@ -1140,6 +1273,42 @@ function daysBetween(dateA, dateB) {
   const b = new Date(dateB + 'T00:00:00');
   return Math.round((b - a) / 86400000);
 }
+function toggleLaundryCalcPanel() {
+  const panel = document.getElementById('laundryCalcPanel');
+  const isOpen = panel.style.display !== 'none';
+  panel.style.display = isOpen ? 'none' : 'block';
+  if (!isOpen) document.getElementById('laundryCalcKeyword').focus();
+}
+function runLaundryDaysCalc() {
+  const kw = (document.getElementById('laundryCalcKeyword').value || '').trim();
+  const out = document.getElementById('laundryCalcResult');
+  if (!kw) {
+    out.textContent = 'キーワードを入力してください。';
+    return;
+  }
+  const normKw = normalizeForSearch(kw);
+  const hits = [];
+  Object.keys(db).sort().reverse().forEach(d => {
+    const rec = db[d];
+    if (!rec || !Array.isArray(rec.laundryItems)) return;
+    rec.laundryItems.forEach(it => {
+      const hay = normalizeForSearch(`${it.type || ''} ${it.memo || ''}`);
+      if (hay.includes(normKw)) {
+        hits.push({ date: d, type: it.type || '', memo: it.memo || '' });
+      }
+    });
+  });
+
+  if (hits.length === 0) {
+    out.textContent = `「${kw}」に一致する洗濯記録は見つかりませんでした。`;
+    return;
+  }
+  const latest = hits[0];
+  const diff = daysBetween(latest.date, currentDate);
+  const diffLabel = diff === 0 ? '本日（0日）' : (diff > 0 ? `${diff}日経過` : `${Math.abs(diff)}日後`);
+  out.textContent = `直近：${latest.date}（${diffLabel}）｜${latest.type}${latest.memo ? ' — ' + latest.memo : ''}`;
+}
+
 function renderLaundry() {
   const r = getRec(currentDate);
   const prevMap = {};
@@ -1172,25 +1341,52 @@ function renderLaundry() {
   }).join('');
 }
 
-/* 行動記録モーダル */
+/* ==================== 行動記録モーダル・日付分離・編集対応（v5.81） ==================== */
 function openActivityModal() {
+  document.getElementById('activityModalTitle').textContent = '🧭 行動記録を追加';
+  document.getElementById('actEditId').value = '';
+  document.getElementById('actOrigDate').value = '';
   document.getElementById('actCategory').value = ACTIVITY_CATEGORIES[0];
   document.getElementById('actDate').value = currentDate;
   document.getElementById('actTime').value = new Date().toTimeString().slice(0, 5);
   document.getElementById('actContent').value = '';
   document.getElementById('activityModal').classList.add('open');
 }
+function openEditActivityModal(dateStr, id) {
+  const rec = getRec(dateStr);
+  const item = (rec.activityLogs || []).find(x => x.id === id);
+  if (!item) return;
+  document.getElementById('activityModalTitle').textContent = '✏️ 行動記録を編集';
+  document.getElementById('actEditId').value = item.id;
+  document.getElementById('actOrigDate').value = dateStr;
+  document.getElementById('actCategory').value = item.category || ACTIVITY_CATEGORIES[0];
+  document.getElementById('actDate').value = item.date || dateStr;
+  document.getElementById('actTime').value = item.time || '00:00';
+  document.getElementById('actContent').value = item.content || '';
+  document.getElementById('activityModal').classList.add('open');
+}
 function closeActivityModal() { document.getElementById('activityModal').classList.remove('open'); }
 function setActToday() { document.getElementById('actDate').value = getTodayStr(); }
 function setActNow() { document.getElementById('actTime').value = new Date().toTimeString().slice(0, 5); }
 function saveActivityEntry() {
+  const editId = document.getElementById('actEditId').value;
+  const origDate = document.getElementById('actOrigDate').value;
   const category = document.getElementById('actCategory').value;
   const date = document.getElementById('actDate').value || currentDate;
   const time = document.getElementById('actTime').value || '00:00';
   const content = document.getElementById('actContent').value.trim();
   if (!content) { alert('内容を入力してください。'); return; }
-  const rec = getRec(date);
-  rec.activityLogs.push({ id: 'act_' + Date.now(), category, date, time, content });
+
+  if (editId && origDate) {
+    const oldRec = getRec(origDate);
+    oldRec.activityLogs = oldRec.activityLogs.filter(x => x.id !== editId);
+    const targetRec = getRec(date);
+    targetRec.activityLogs.push({ id: editId, category, date, time, content });
+  } else {
+    const rec = getRec(date);
+    rec.activityLogs.push({ id: 'act_' + Date.now(), category, date, time, content });
+  }
+
   closeActivityModal();
   renderActivityLog();
   saveAll();
@@ -1203,12 +1399,8 @@ function removeActivityEntry(dateStr, id) {
 function renderActivityLog() {
   const filterCat = document.getElementById('activityFilterCat').value;
   const q = (document.getElementById('activitySearch').value || '').trim().toLowerCase();
-  const rows = [];
-  Object.keys(db).forEach(d => {
-    (db[d].activityLogs || []).forEach(item => {
-      rows.push({ ...item, date: item.date || d });
-    });
-  });
+  const rec = getRec(currentDate);
+  const rows = (rec.activityLogs || []).map(item => ({ ...item, date: item.date || currentDate }));
   rows.sort((a, b) => (`${b.date} ${b.time}`).localeCompare(`${a.date} ${a.time}`));
   document.getElementById('activityCountBadge').textContent = `${rows.length}件`;
 
@@ -1219,12 +1411,15 @@ function renderActivityLog() {
   });
 
   document.getElementById('activityLogList').innerHTML = filtered.length === 0
-    ? '<div style="font-size:13px; color:#64748b;">行動記録はありません。</div>'
+    ? '<div style="font-size:13px; color:#64748b;">この日の行動記録はありません。</div>'
     : filtered.map(x => `
       <div class="item-row" style="padding:8px;">
         <div class="item-row-line" style="justify-content:space-between;">
           <div><span class="sub-tag">${escapeHtml(x.category)}</span> <strong>${escapeHtml(x.date)} ${escapeHtml(x.time)}</strong></div>
-          <button type="button" class="btn-del" onclick="removeActivityEntry('${x.date}','${x.id}')">×</button>
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="btn-edit" onclick="openEditActivityModal('${x.date}','${x.id}')">編集</button>
+            <button type="button" class="btn-del" onclick="removeActivityEntry('${x.date}','${x.id}')">×</button>
+          </div>
         </div>
         <div>${escapeHtml(x.content)}</div>
       </div>
@@ -1295,7 +1490,7 @@ function renderTodos() {
   `).join('');
 }
 
-/* イベント・会食（v5.8 区分・金額連動） */
+/* イベント・会食 */
 function addEvent() {
   const now = new Date().toTimeString().slice(0, 5);
   getRec(currentDate).events.push({ time: now, title: '', category: '会費', amount: '', note: '' });
@@ -1325,7 +1520,7 @@ function renderEvents() {
   }).join('');
 }
 
-/* 家計簿（レカン500円・イベント金額連動・日次収支表示） */
+/* 家計簿 */
 function calcDailyExpenseTotal(r) {
   let total = (r.routines && r.routines.lecan) ? 500 : 0;
   (r.events || []).forEach(e => { total += Number(e.amount) || 0; });
@@ -1401,7 +1596,7 @@ function updateTradeLinkPill() {
   updateShopTotalPillOnly();
 }
 
-/* 未入力・未実施チェック（v5.8：補中益気湯は1回以上で除外） */
+/* 未入力・未実施チェック */
 function isHochuMed(med) {
   return (med.name || '').includes('補中益気湯');
 }
@@ -1435,7 +1630,7 @@ function checkUnfinishedRoutines() {
   box.style.display = 'block';
 }
 
-/* ==================== 一日を振り返る（v5.8） ==================== */
+/* ==================== 一日を振り返る ==================== */
 function inferDayType(r) {
   const hasEventWithCost = (r.events || []).some(e => Number(e.amount) > 0 || (e.title && e.title.trim()));
   const hasTempMed = (r.tempMeds || []).length > 0;
@@ -1570,7 +1765,7 @@ function copyAiConsultPrompt() {
   }
 }
 
-/* ==================== 横断検索モード（v5.8：NFKC揺れ吸収修正） ==================== */
+/* ==================== 横断検索モード ==================== */
 function openSearchModal() {
   document.getElementById('searchModal').classList.add('open');
   document.getElementById('searchKeyword').focus();
@@ -1649,7 +1844,6 @@ function runSearch() {
       MEAL_SLOTS.forEach(s => {
         if (r.meals && r.meals[s.key] && r.meals[s.key].text) add('meal', s.label, r.meals[s.key].text);
       });
-      if (r.nutritionEval && r.nutritionEval.comment) add('meal', '栄養評価', r.nutritionEval.comment);
     }
     if (field === 'all' || field === 'laundry') {
       add('health', '環境メモ', r.envNote);
@@ -1721,6 +1915,7 @@ function importBackup(e) {
       const data = JSON.parse(reader.result);
       db = data.lifelog ? data.lifelog : data;
       if (Array.isArray(data.medMaster)) medMaster = data.medMaster;
+      migrateSensitiveAndDates();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
       localStorage.setItem(MED_MASTER_KEY, JSON.stringify(medMaster));
       loadDate(currentDate);
@@ -1742,6 +1937,17 @@ function escapeHtml(str) {
 }
 
 const CHANGELOG_DATA = [
+  {
+    ver: 'v5.81（2026-12-21）',
+    changes: [
+      '食事・栄養：自動栄養バランス評価を廃止し、「AI判定用テキストをコピー」機能（色味・感触・調理法対応）へ置き換え',
+      '食事チップ：過去データの出現頻度を集計し、上位5件を自動表示する仕様へ変更',
+      'プライバシー対策：既存保存データ・服薬マスター内の「セルトラリン」を「安眠薬」へ全置換（起動時・復元時自動マイグレーション）',
+      '行動記録：表示を現在選択中（currentDate）のみに厳密分離し、既存データの日付ずれレコードも起動時に正規化',
+      '行動記録：既存レコードの「編集」ボタンを追加し、モーダルで内容・日付・時刻・種類を編集可能に',
+      '洗濯：「経過日数計算」ボタン → キーワード入力 → 実行の検索・経過日数算出パネルを追加'
+    ]
+  },
   {
     ver: 'v5.8（2026-12-20）',
     changes: [

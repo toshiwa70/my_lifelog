@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f172a">
-<title>トレードレポート (v1.23) - MLM 連携</title>
+<title>トレードレポート (v1.24) - MLM 連携</title>
 <style>
   :root {
     --primary: #0f172a;
@@ -46,7 +46,13 @@
   .header-title { font-weight: 800; font-size: 15.5px; display: flex; align-items: center; gap: 6px; }
   .badge-ver { background: #38bdf8; color: #0f172a; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 800; }
   .save-status { font-size: 11px; color: #bbf7d0; font-weight: 600; white-space: nowrap; }
-  .header-sub { font-size: 11px; color: #cbd5e1; margin-top: 4px; }
+  .header-sub { font-size: 11px; color: #cbd5e1; margin-top: 4px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .header-export-btns { display: inline-flex; gap: 5px; }
+  .btn-export-mini {
+    background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.35);
+    border-radius: 5px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .btn-export-mini:active { background: rgba(255,255,255,0.3); }
 
   .container { max-width: 760px; margin: 0 auto; padding: 12px; }
 
@@ -311,11 +317,17 @@
   <div class="header-top">
     <div class="header-left">
       <button type="button" class="btn-back-mlm" onclick="backToMLM()">◀ MLMへ戻る</button>
-      <div class="header-title">📈 トレードレポート <span class="badge-ver">v1.23</span></div>
+      <div class="header-title">📈 トレードレポート <span class="badge-ver">v1.24</span></div>
     </div>
     <div class="save-status" id="saveStatus">● MLM連動済</div>
   </div>
-  <div class="header-sub">MLM連携モジュール（保存先：toshio_daily_lifelog_v4）</div>
+  <div class="header-sub">
+    <span>MLM連携モジュール（保存先：toshio_daily_lifelog_v4）</span>
+    <span class="header-export-btns">
+      <button type="button" class="btn-export-mini" onclick="exportTRJson()">📤 JSON出力</button>
+      <button type="button" class="btn-export-mini" onclick="exportTRCsv()">📊 CSV出力</button>
+    </span>
+  </div>
 </header>
 
 <div class="container">
@@ -347,7 +359,7 @@
   <div class="card">
     <div class="card-title">
       <span>① トレード分析結果（チャットからコピーして貼り付け）</span>
-      <span class="tag">営業日自動補正・検算ガード(v1.23)</span>
+      <span class="tag">営業日自動補正・検算ガード(v1.24)</span>
     </div>
 
     <textarea id="analysisPasteBox" class="field-textarea" placeholder="チャットで数値化された解析データ（JSON）をここに貼り付けてください。&#10;※ナイトセッション（00:00〜05:59）は自動的に前日（営業日ベース）のトレードとして振り分けられます。"></textarea>
@@ -538,6 +550,70 @@ function saveAll() {
     showBanner(`⚠️ localStorage保存エラー: ${err.message}`, true);
   }
 }
+
+// ===== TR v1.24 新規追加：JSON / CSV 書き出し（toshio_daily_lifelog_v4 から抽出） =====
+function collectAllTradeSessions() {
+  const rows = [];
+  Object.keys(db).sort().forEach(dateStr => {
+    const rec = db[dateStr];
+    if (rec && Array.isArray(rec.tradeSessions)) {
+      rec.tradeSessions.forEach(s => {
+        rows.push(Object.assign({ date: dateStr }, s));
+      });
+    }
+  });
+  return rows;
+}
+function exportTRJson() {
+  saveAll();
+  const allSessions = collectAllTradeSessions();
+  const payload = {
+    app: 'TR v1.24',
+    storageKey: STORAGE_KEY,
+    exportedAt: new Date().toISOString(),
+    count: allSessions.length,
+    tradeSessions: allSessions
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `trade_report_v1.24_${getTodayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showBanner(`✅ JSONを書き出しました（全${allSessions.length}セッション）。`);
+}
+function exportTRCsv() {
+  saveAll();
+  const allSessions = collectAllTradeSessions();
+  const header = ['date','slot','style','symbol','side','entryCount','count','wins','losses','result','pnl','splitReason','note'];
+  const lines = [header.join(',')];
+  allSessions.forEach(s => {
+    const row = [
+      s.date || '',
+      Array.isArray(s.slots) ? s.slots.join('・') : (s.slot || ''),
+      s.style || '',
+      s.symbol || '',
+      s.side || '',
+      s.entryCount ?? '',
+      s.count ?? '',
+      s.wins ?? '',
+      s.losses ?? '',
+      s.result || '',
+      s.pnl ?? '',
+      s.splitReason || '',
+      (s.note || '').replace(/\r?\n/g, ' ')
+    ];
+    lines.push(row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+  });
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `trade_report_v1.24_${getTodayStr()}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showBanner(`✅ CSVを書き出しました（全${allSessions.length}セッション）。`);
+}
+
 function getPreviousDateStr(dateStr) { const d = new Date(dateStr + 'T00:00:00'); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function timeToMinutes(hhmm) { const m = String(hhmm || '').match(/(\d{1,2}):(\d{1,2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
 function isLateNightTime(hhmm) { const mins = timeToMinutes(hhmm); return mins !== null && mins >= 0 && mins < 6 * 60; }

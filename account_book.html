@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Account Book v1.0</title>
+<style>
+  :root { --bg:#f4f6fa; --card:#fff; --primary:#1f3c88; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --danger:#dc2626; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); }
+  header { background:#0f172a; color:#fff; padding:12px 16px; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; }
+  .badge { background:rgba(255,255,255,0.2); padding:2px 8px; border-radius:999px; font-size:12px; }
+  main { max-width:980px; margin:14px auto; padding:0 12px 48px; display:grid; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .card h2 { margin:0 0 10px; font-size:15px; display:flex; justify-content:space-between; align-items:center; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
+  input, select, button, a.btn { padding:7px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px; background:#fff; color:var(--text); text-decoration:none; }
+  button { cursor:pointer; }
+  button.primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+  button.active { background:#0ea5e9; color:#fff; border-color:#0ea5e9; }
+  .pills { display:flex; flex-wrap:wrap; gap:8px; }
+  .pill { background:#f1f5f9; border:1px solid var(--border); border-radius:8px; padding:6px 10px; font-size:12px; }
+  .chip { background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; font-size:13px; }
+  .note { background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:6px 10px; border-radius:8px; font-size:12px; margin-bottom:8px; }
+  .error { border:2px solid var(--danger) !important; background:#fef2f2; color:var(--danger); padding:8px; border-radius:8px; font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { border-bottom:1px solid var(--border); padding:6px; text-align:left; }
+  .muted { color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <div><b>Account Book (AB)</b> <span class="badge">v1.0</span></div>
+  <div class="row" style="margin:0;">
+    <input type="date" id="currentDate">
+    <a class="btn" href="index.html">← MLM v6.0</a>
+    <button onclick="exportABJson()">JSON出力</button>
+    <button onclick="exportABCsv()">CSV出力</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="note">※カード引き落とし日は入力不要（使った日に入力）。増額は＋、減額・返金調整は－で入力。</div>
+    <div class="pills" id="dailyPills"></div>
+    <div class="chip" style="margin-top:8px;" id="lecanChip"></div>
+  </section>
+
+  <section class="card">
+    <h2>明細入力</h2>
+    <div class="row">
+      <button id="btnExp" class="active" onclick="setRecordType('expense')">支出</button>
+      <button id="btnInc" onclick="setRecordType('income')">収入</button>
+    </div>
+    <div class="row">
+      <input id="inPayee" placeholder="①支払先 / 入金元" style="width:150px;">
+      <input id="inItem" placeholder="②品目 / 内容" style="flex:1;min-width:140px;">
+      <input id="inCategory" placeholder="③種類" style="width:120px;">
+      <input id="inAmount" type="number" placeholder="④金額（円）" style="width:120px;">
+      <div id="pmGroup" class="row" style="margin:0;">
+        <button id="btnCash" class="active" onclick="setPM('cash')">現金</button>
+        <button id="btnCard" onclick="setPM('card')">カード</button>
+      </div>
+      <button class="primary" onclick="addRecord()">追加</button>
+    </div>
+    <table>
+      <thead><tr><th>区分</th><th>支払先/元</th><th>品目/内容</th><th>種類</th><th>手段</th><th>金額</th><th></th></tr></thead>
+      <tbody id="detailBody"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>固定費・レカン不在期間設定</h2>
+    <div class="row">
+      <input id="recName" placeholder="名称（家賃/Netflix等）" style="width:140px;">
+      <input id="recCat" placeholder="種類" style="width:100px;">
+      <input id="recAmt" type="number" placeholder="金額" style="width:100px;">
+      <select id="recPM"><option value="card">カード</option><option value="cash">現金</option></select>
+      <input id="recDay" type="number" placeholder="日(1-31/末日99)" style="width:120px;">
+      <button onclick="addRecurring()">固定費追加</button>
+    </div>
+    <div id="recList" class="muted" style="margin-bottom:10px;"></div>
+    <div class="row">
+      <span class="muted">レカン不在期間：</span>
+      <input id="skipStart" type="date"> 〜 <input id="skipEnd" type="date">
+      <input id="skipMemo" placeholder="メモ（ベトナム滞在等）" style="width:150px;">
+      <button onclick="addLecanSkip()">期間追加</button>
+    </div>
+    <div id="skipList" class="muted"></div>
+  </section>
+
+  <section class="card">
+    <h2>月計（2種）＆ 累計（3種）</h2>
+    <div class="row">
+      <button onclick="calcMonthCurrent()">今月（途中計）</button>
+      <input type="month" id="monthPicker">
+      <button onclick="calcMonthSpecified()">月指定で集計</button>
+    </div>
+    <div id="monthResult" class="muted" style="margin-bottom:10px;"></div>
+
+    <div class="row">
+      <select id="cumMode" onchange="toggleCumInputs()">
+        <option value="year">本年分の月別</option>
+        <option value="monthRange">期間指定（月単位）</option>
+        <option value="dateRange">期間指定（日付単位）</option>
+      </select>
+      <span id="cumMonthInputs" style="display:none;"><input type="month" id="cumMStart"> 〜 <input type="month" id="cumMEnd"></span>
+      <span id="cumDateInputs" style="display:none;"><input type="date" id="cumDStart"> 〜 <input type="date" id="cumDEnd"></span>
+      <button class="primary" onclick="calcCumulative()">累計計算</button>
+    </div>
+    <div id="cumResult"></div>
+  </section>
+
+  <section class="card">
+    <h2>カード締め日・請求額照合（例：AMEX 20日締め / 翌10日払）</h2>
+    <div class="row">
+      <input id="cardName" value="AMEX" style="width:90px;">
+      <label class="muted">締日 <input id="closingDay" type="number" value="20" style="width:60px;"></label>
+      <label class="muted">引落日 <input id="paymentDay" type="number" value="10" style="width:60px;"></label>
+      <label class="muted">請求確定額 <input id="billedAmt" type="number" placeholder="円" style="width:120px;"></label>
+      <button class="primary" id="reconcileBtn" onclick="runReconcile()">照合</button>
+    </div>
+    <div id="reconcileResult" class="muted"></div>
+  </section>
+</main>
+
+<script>
+const DB_KEY = 'mlm_db';
+const TR_KEY = 'tradeSessions';
+const AB_CONFIG_KEY = 'ab_config_v1';
+const DEFAULT_LEGACY_PAYMENT = 'unknown';
+
+let recordType = 'expense';
+let currentPM = 'cash';
+
+const loadJSON = (k, f) => { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } };
+const saveJSON = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const fmt = n => (Number(n) || 0).toLocaleString('ja-JP') + '円';
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+function ensureDay(db, d) {
+  if (!db[d]) db[d] = { events:[], logs:[], shopping:[], income:[], lecanExcluded:false, recurringSkippedIds:[] };
+  db[d].shopping ||= []; db[d].income ||= []; db[d].recurringSkippedIds ||= [];
+  return db[d];
+}
+function isInRanges(d, ranges) {
+  return (ranges || []).some(r => r.start && r.end && d >= r.start && d <= r.end);
+}
+function getTradePnl(d) {
+  const tr = loadJSON(TR_KEY, []);
+  return Array.isArray(tr) ? tr.filter(s => s && s.date === d).reduce((a, b) => a + (Number(b.pnl) || 0), 0) : 0;
+}
+function getDayTotals(date, db, cfg) {
+  const day = ensureDay(db, date);
+  let cash = 0, card = 0, unknown = 0;
+  day.shopping.forEach(r => {
+    const a = Number(r.amount) || 0;
+    const pm = r.paymentMethod || DEFAULT_LEGACY_PAYMENT;
+    if (pm === 'cash') cash += a; else if (pm === 'card') card += a; else unknown += a;
+  });
+  const dt = new Date(date + 'T00:00:00');
+  const dom = dt.getDate();
+  const lastDom = new Date(dt.getFullYear(), dt.getMonth()+1, 0).getDate();
+  (cfg.recurringExpenses || []).forEach(rec => {
+    if (!rec.active) return;
+    const td = (rec.dayOfMonth === 0 || rec.dayOfMonth === 99) ? lastDom : rec.dayOfMonth;
+    if (dom !== td || isInRanges(date, rec.skipRanges) || day.recurringSkippedIds.includes(rec.id)) return;
+    const a = Number(rec.amount) || 0;
+    if (rec.paymentMethod === 'cash') cash += a; else card += a;
+  });
+  const lecanSkip = isInRanges(date, cfg.lecanSkipRanges);
+  if (!day.lecanExcluded && !lecanSkip) cash += (Number(cfg.lecanAmount) || 500);
+  const exp = cash + card + unknown;
+  const tr = getTradePnl(date);
+  const inc = day.income.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+  return { cash, card, unknown, exp, tr, inc, totalInc: tr + inc, net: (tr + inc) - exp, lecanSkip };
+}
+
+function setRecordType(t) {
+  recordType = t;
+  document.getElementById('btnExp').classList.toggle('active', t === 'expense');
+  document.getElementById('btnInc').classList.toggle('active', t === 'income');
+  document.getElementById('pmGroup').style.opacity = t === 'income' ? '0.4' : '1';
+}
+function setPM(pm) {
+  currentPM = pm;
+  document.getElementById('btnCash').classList.toggle('active', pm === 'cash');
+  document.getElementById('btnCard').classList.toggle('active', pm === 'card');
+}
+function addRecord() {
+  const date = document.getElementById('currentDate').value;
+  const item = document.getElementById('inItem').value.trim();
+  const amount = Number(document.getElementById('inAmount').value);
+  if (!item || Number.isNaN(amount)) return;
+  const db = loadJSON(DB_KEY, {});
+  const day = ensureDay(db, date);
+  const row = {
+    id: (recordType==='expense'?'sh_':'in_') + Date.now(),
+    payee: document.getElementById('inPayee').value.trim(),
+    item,
+    category: document.getElementById('inCategory').value.trim() || (recordType==='expense'?'未分類':'雑収入'),
+    amount
+  };
+  if (recordType === 'expense') {
+    row.paymentMethod = currentPM; row.entryType = 'normal'; row.reconciled = false;
+    day.shopping.push(row);
+  } else {
+    day.income.push(row);
+  }
+  saveJSON(DB_KEY, db);
+  document.getElementById('inItem').value = ''; document.getElementById('inAmount').value = '';
+  render();
+}
+function deleteRow(type, idx) {
+  const date = document.getElementById('currentDate').value;
+  const db = loadJSON(DB_KEY, {});
+  const day = ensureDay(db, date);
+  if (type === 'expense') day.shopping.splice(idx, 1); else day.income.splice(idx, 1);
+  saveJSON(DB_KEY, db); render();
+}
+function toggleLecan() {
+  const date = document.getElementById('currentDate').value;
+  const db = loadJSON(DB_KEY, {});
+  const day = ensureDay(db, date);
+  day.lecanExcluded = !day.lecanExcluded;
+  saveJSON(DB_KEY, db); render();
+}
+function addRecurring() {
+  const cfg = loadJSON(AB_CONFIG_KEY, { lecanAmount:500, lecanSkipRanges:[], recurringExpenses:[] });
+  const name = document.getElementById('recName').value.trim();
+  if (!name) return;
+  cfg.recurringExpenses.push({
+    id: 'rec_' + Date.now(),
+    name,
+    category: document.getElementById('recCat').value.trim() || '固定費',
+    amount: Number(document.getElementById('recAmt').value) || 0,
+    paymentMethod: document.getElementById('recPM').value,
+    dayOfMonth: Number(document.getElementById('recDay').value) || 1,
+    active: true, skipRanges: []
+  });
+  saveJSON(AB_CONFIG_KEY, cfg); render();
+}
+function addLecanSkip() {
+  const s = document.getElementById('skipStart').value, e = document.getElementById('skipEnd').value;
+  if (!s || !e || s > e) return alert('開始日と終了日を確認してください');
+  const cfg = loadJSON(AB_CONFIG_KEY, { lecanAmount:500, lecanSkipRanges:[], recurringExpenses:[] });
+  cfg.lecanSkipRanges.push({ start:s, end:e, memo: document.getElementById('skipMemo').value.trim() });
+  saveJSON(AB_CONFIG_KEY, cfg); render();
+}
+
+function sumRange(start, end) {
+  const db = loadJSON(DB_KEY, {});
+  const cfg = loadJSON(AB_CONFIG_KEY, { lecanAmount:500, lecanSkipRanges:[], recurringExpenses:[] });
+  let cash=0, card=0, exp=0, tr=0, inc=0;
+  for (let d = new Date(start+'T00:00:00'); d <= new Date(end+'T00:00:00'); d.setDate(d.getDate()+1)) {
+    const ds = d.toISOString().slice(0,10);
+    const t = getDayTotals(ds, db, cfg);
+    cash += t.cash; card += t.card; exp += t.exp; tr += t.tr; inc += t.inc;
+  }
+  return { cash, card, exp, tr, inc, net: (tr+inc)-exp };
+}
+function calcMonthCurrent() {
+  const cur = document.getElementById('currentDate').value;
+  const start = cur.slice(0,7) + '-01';
+  const r = sumRange(start, cur);
+  document.getElementById('monthResult').textContent = `【今月・途中計 ${start}〜${cur}】 支出:${fmt(r.exp)}（現金${fmt(r.cash)} / カード${fmt(r.card)}）｜総収入:${fmt(r.tr+r.inc)}｜収支:${fmt(r.net)}`;
+}
+function calcMonthSpecified() {
+  const ym = document.getElementById('monthPicker').value;
+  if (!ym) return;
+  const [y,m] = ym.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const r = sumRange(`${ym}-01`, `${ym}-${String(last).padStart(2,'0')}`);
+  document.getElementById('monthResult').textContent = `【月指定 ${ym} 全期間】 支出:${fmt(r.exp)}（現金${fmt(r.cash)} / カード${fmt(r.card)}）｜総収入:${fmt(r.tr+r.inc)}｜収支:${fmt(r.net)}`;
+}
+function toggleCumInputs() {
+  const mode = document.getElementById('cumMode').value;
+  document.getElementById('cumMonthInputs').style.display = mode==='monthRange' ? 'inline' : 'none';
+  document.getElementById('cumDateInputs').style.display = mode==='dateRange' ? 'inline' : 'none';
+}
+function calcCumulative() {
+  const mode = document.getElementById('cumMode').value;
+  const cur = document.getElementById('currentDate').value;
+  const el = document.getElementById('cumResult');
+  if (mode === 'year') {
+    const y = Number(cur.slice(0,4)), curM = Number(cur.slice(5,7));
+    let html = '<table><thead><tr><th>月</th><th>支出</th><th>総収入</th><th>収支</th></tr></thead><tbody>';
+    for (let m=1; m<=curM; m++) {
+      const ym = `${y}-${String(m).padStart(2,'0')}`;
+      const start = `${ym}-01`;
+      const end = m===curM ? cur : `${ym}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`;
+      const r = sumRange(start, end);
+      html += `<tr><td>${ym}${m===curM?' ※途中計':''}</td><td>${fmt(r.exp)}</td><td>${fmt(r.tr+r.inc)}</td><td>${fmt(r.net)}</td></tr>`;
+    }
+    el.innerHTML = html + '</tbody></table>';
+  } else if (mode === 'monthRange') {
+    const s = document.getElementById('cumMStart').value, e = document.getElementById('cumMEnd').value;
+    if (!s || !e || s > e) { el.innerHTML = '<div class="error">開始月が終了月より後です。</div>'; return; }
+    const [ey, em] = e.split('-').map(Number);
+    const r = sumRange(`${s}-01`, `${e}-${String(new Date(ey,em,0).getDate()).padStart(2,'0')}`);
+    el.innerHTML = `<div class="muted">期間 ${s}〜${e}：支出 ${fmt(r.exp)} / 総収入 ${fmt(r.tr+r.inc)} / 収支 ${fmt(r.net)}</div>`;
+  } else {
+    const s = document.getElementById('cumDStart').value, e = document.getElementById('cumDEnd').value;
+    if (!s || !e || s > e) { el.innerHTML = '<div class="error">開始日が終了日より後です。</div>'; return; }
+    const r = sumRange(s, e);
+    el.innerHTML = `<div class="muted">期間 ${s}〜${e}：支出 ${fmt(r.exp)} / 総収入 ${fmt(r.tr+r.inc)} / 収支 ${fmt(r.net)}</div>`;
+  }
+}
+
+function getReconcilePeriod(cur, closingDay) {
+  const dt = new Date(cur + 'T00:00:00');
+  const end = new Date(dt.getFullYear(), dt.getMonth(), closingDay);
+  const start = new Date(dt.getFullYear(), dt.getMonth()-1, closingDay+1);
+  return { start: start.toISOString().slice(0,10), end: end.toISOString().slice(0,10) };
+}
+function runReconcile() {
+  const cur = document.getElementById('currentDate').value;
+  const cd = Number(document.getElementById('closingDay').value) || 20;
+  const pd = Number(document.getElementById('paymentDay').value) || 10;
+  const billed = Number(document.getElementById('billedAmt').value);
+  const { start, end } = getReconcilePeriod(cur, cd);
+  const r = sumRange(start, end);
+  if (Number.isNaN(billed)) return alert('請求確定額を入力してください');
+  const diff = billed - r.card;
+  const el = document.getElementById('reconcileResult');
+  el.innerHTML = `対象 ${start}〜${end}（引落${pd}日）：ABカード集計 <b>${fmt(r.card)}</b> ／ 請求 <b>${fmt(billed)}</b> ／ 差額 <b>${fmt(diff)}</b> `;
+  if (diff !== 0 && Math.abs(diff) <= 3000) {
+    const btn = document.createElement('button');
+    btn.textContent = `差額${fmt(diff)}を調整行として追加`;
+    btn.onclick = () => {
+      const db = loadJSON(DB_KEY, {});
+      const day = ensureDay(db, end);
+      day.shopping.push({ id:'adj_'+Date.now(), payee:document.getElementById('cardName').value, item:'入力漏れ調整', category:'調整', amount:diff, paymentMethod:'card', entryType:'adjustment', reconciled:true });
+      saveJSON(DB_KEY, db); render(); runReconcile();
+    };
+    el.appendChild(btn);
+  }
+}
+
+function exportABJson() {
+  const blob = new Blob([JSON.stringify({ app:'AB v1.0', exportedAt:new Date().toISOString(), ab_config_v1:loadJSON(AB_CONFIG_KEY,{}), mlm_db:loadJSON(DB_KEY,{}) }, null, 2)], { type:'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ab_backup_${todayStr()}.json`; a.click();
+}
+function exportABCsv() {
+  const db = loadJSON(DB_KEY, {});
+  const rows = [['date','type','payee','item','category','paymentMethod','amount']];
+  Object.keys(db).sort().forEach(d => {
+    (db[d].shopping||[]).forEach(r => rows.push([d,'expense',r.payee||'',r.item||'',r.category||'',r.paymentMethod||DEFAULT_LEGACY_PAYMENT,r.amount]));
+    (db[d].income||[]).forEach(r => rows.push([d,'income',r.payee||'',r.item||'',r.category||'','',r.amount]));
+  });
+  const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ab_ledger_${todayStr()}.csv`; a.click();
+}
+
+function render() {
+  const date = document.getElementById('currentDate').value;
+  const db = loadJSON(DB_KEY, {});
+  const cfg = loadJSON(AB_CONFIG_KEY, { lecanAmount:500, lecanSkipRanges:[], recurringExpenses:[] });
+  const day = ensureDay(db, date);
+  const t = getDayTotals(date, db, cfg);
+
+  document.getElementById('dailyPills').innerHTML = `
+    <div class="pill">支出合計 <b>${fmt(t.exp)}</b></div>
+    <div class="pill">現金 <b>${fmt(t.cash)}</b></div>
+    <div class="pill">カード <b>${fmt(t.card)}</b></div>
+    ${t.unknown ? `<div class="pill">未分類 <b>${fmt(t.unknown)}</b></div>` : ''}
+    <div class="pill">トレード損益 <b>${fmt(t.tr)}</b></div>
+    <div class="pill">その他収入 <b>${fmt(t.inc)}</b></div>
+    <div class="pill">日次収支 <b>${fmt(t.net)}</b></div>
+  `;
+
+  document.getElementById('lecanChip').innerHTML = t.lecanSkip
+    ? `<span>☕ レカン 除外中（不在期間適用）</span>`
+    : `<span>☕ レカン ${day.lecanExcluded ? '除外中' : '500円（現金・自動）'}</span> <button onclick="toggleLecan()">${day.lecanExcluded ? '戻す' : '除外'}</button>`;
+
+  const expRows = day.shopping.map((r,i) => `<tr><td>支出</td><td>${r.payee||''}</td><td>${r.item}</td><td>${r.category}</td><td>${r.paymentMethod||DEFAULT_LEGACY_PAYMENT}</td><td>${fmt(r.amount)}</td><td><button onclick="deleteRow('expense',${i})">×</button></td></tr>`).join('');
+  const incRows = day.income.map((r,i) => `<tr><td>収入</td><td>${r.payee||''}</td><td>${r.item}</td><td>${r.category}</td><td>-</td><td>${fmt(r.amount)}</td><td><button onclick="deleteRow('income',${i})">×</button></td></tr>`).join('');
+  document.getElementById('detailBody').innerHTML = expRows + incRows || '<tr><td colspan="7" class="muted">明細なし</td></tr>';
+
+  document.getElementById('recList').textContent = (cfg.recurringExpenses||[]).map(r => `${r.name}:${r.amount}円(毎月${r.dayOfMonth}日/${r.paymentMethod})`).join(' ｜ ') || '固定費未登録';
+  document.getElementById('skipList').textContent = (cfg.lecanSkipRanges||[]).map(r => `${r.start}〜${r.end}(${r.memo})`).join(' ｜ ') || '不在期間未登録';
+}
+
+document.getElementById('currentDate').value = todayStr();
+document.getElementById('currentDate').addEventListener('change', render);
+document.getElementById('monthPicker').value = todayStr().slice(0,7);
+render();
+</script>
+</body>
+</html>
